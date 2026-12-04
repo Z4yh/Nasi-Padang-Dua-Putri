@@ -59,9 +59,8 @@ Route::middleware(['auth', 'role:penjual,super_admin'])->group(function () {
 // =========================================================================
 Route::middleware(['auth', 'role:super_admin'])->group(function () {
     // CMS Konten Web (Beranda & Menu Favorit)
-    Route::get('/cms', function () {
-        return view('dashboard', ['title' => 'CMS Manajemen Konten Web']);
-    })->name('cms.index');
+    Route::get('/cms', [\App\Http\Controllers\CmsController::class, 'index'])->name('cms.index');
+    Route::put('/cms', [\App\Http\Controllers\CmsController::class, 'update'])->name('cms.update');
 
     // Master Data Lanjutan
     Route::get('/master-data', function () {
