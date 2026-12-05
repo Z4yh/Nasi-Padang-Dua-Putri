@@ -1,86 +1,92 @@
 <x-app-layout>
-    <div
-        x-data="{
-            heroSubtitle: @js(old('hero_subtitle', $beranda->hero_subtitle ?? '')),
-            fotoPreview: @js($beranda->foto_warung_url ?? ''),
-            gofoodAktif: {{ old('gofood_aktif', $beranda->gofood_aktif ?? true) ? 'true' : 'false' }},
-            grabfoodAktif: {{ old('grabfood_aktif', $beranda->grabfood_aktif ?? true) ? 'true' : 'false' }},
-            shopeefoodAktif: {{ old('shopeefood_aktif', $beranda->shopeefood_aktif ?? false) ? 'true' : 'false' }},
-            allMenus: @js($semuaMenu),
-            selectedIds: @js(array_map('intval', old('favorite_menu_ids', $favoritIds))),
-            pickerOpen: false,
-            pickerSearch: '',
-            previewPhoto(event) {
-                const file = event.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    this.fotoPreview = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            },
-            toggleMenu(id) {
-                id = Number(id);
-                if (this.selectedIds.includes(id)) {
-                    this.selectedIds = this.selectedIds.filter(item => item !== id);
-                } else {
-                    if (this.selectedIds.length >= 5) {
-                        return;
-                    }
-                    this.selectedIds.push(id);
-                }
-            },
-            get selectedMenus() {
-                return this.selectedIds
-                    .map(id => this.allMenus.find(m => m.id_menu === id))
-                    .filter(Boolean);
-            },
-            get filteredMenus() {
-                const q = this.pickerSearch.toLowerCase().trim();
-                if (!q) return this.allMenus;
-                return this.allMenus.filter(m =>
-                    m.nama_menu.toLowerCase().includes(q) ||
-                    m.kategori.toLowerCase().includes(q)
-                );
-            }
-        }"
-        class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
-    >
-        <!-- Header Halaman (Navbar Tidak Diubah) -->
-        <div class="mb-5">
-            <h1 class="font-brand-serif font-black text-2xl sm:text-3xl text-[#7B1113] uppercase tracking-wide leading-tight">
-                Kontrol Tampilan Beranda Tamu
-            </h1>
-            <p class="text-xs sm:text-sm text-stone-600 mt-1.5 leading-relaxed">
-                Atur informasi, narasi promosi, dan kanal pemesanan yang tampil di halaman depan pengunjung.
-            </p>
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h2 class="font-semibold text-2xl text-stone-800 leading-tight">
+                    Kontrol Tampilan Beranda Tamu
+                </h2>
+                <p class="text-sm text-stone-500 mt-1">
+                    Atur informasi, narasi promosi, dan kanal pemesanan yang tampil di halaman depan pengunjung.
+                </p>
+            </div>
         </div>
+    </x-slot>
 
-        <!-- Flash Success -->
-        @if (session('success'))
-            <div class="mb-5 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm font-semibold text-emerald-800 flex items-center gap-2.5 shadow-2xs">
-                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
+    <div class="py-6 sm:py-8">
+        <div
+            x-data="{
+                heroSubtitle: @js(old('hero_subtitle', $beranda->hero_subtitle ?? '')),
+                fotoPreview: @js($beranda->foto_warung_url ?? ''),
+                gofoodAktif: {{ old('gofood_aktif', $beranda->gofood_aktif ?? true) ? 'true' : 'false' }},
+                grabfoodAktif: {{ old('grabfood_aktif', $beranda->grabfood_aktif ?? true) ? 'true' : 'false' }},
+                shopeefoodAktif: {{ old('shopeefood_aktif', $beranda->shopeefood_aktif ?? false) ? 'true' : 'false' }},
+                allMenus: @js($semuaMenu),
+                selectedIds: @js(array_map('intval', old('favorite_menu_ids', $favoritIds))),
+                pickerOpen: false,
+                pickerSearch: '',
+                previewPhoto(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.fotoPreview = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+                toggleMenu(id) {
+                    id = Number(id);
+                    if (this.selectedIds.includes(id)) {
+                        this.selectedIds = this.selectedIds.filter(item => item !== id);
+                    } else {
+                        if (this.selectedIds.length >= 5) {
+                            return;
+                        }
+                        this.selectedIds.push(id);
+                    }
+                },
+                get selectedMenus() {
+                    return this.selectedIds
+                        .map(id => this.allMenus.find(m => m.id_menu === id))
+                        .filter(Boolean);
+                },
+                get filteredMenus() {
+                    const q = this.pickerSearch.toLowerCase().trim();
+                    if (!q) return this.allMenus;
+                    return this.allMenus.filter(m =>
+                        m.nama_menu.toLowerCase().includes(q) ||
+                        m.kategori.toLowerCase().includes(q)
+                    );
+                }
+            }"
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
+        >
+            <!-- Flash Success -->
+            @if (session('success'))
+                <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 rounded-r-lg shadow-xs flex items-center gap-3">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span class="text-sm font-medium">{{ session('success') }}</span>
+                </div>
+            @endif
 
-        <!-- Validation Errors -->
-        @if ($errors->any())
-            <div class="mb-5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-800 space-y-1">
-                <p class="font-bold">Periksa kembali input Anda:</p>
-                <ul class="list-disc list-inside text-xs space-y-0.5">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+            <!-- Validation Errors -->
+            @if ($errors->any())
+                <div class="p-4 bg-red-50 border-l-4 border-red-500 text-red-800 rounded-r-lg shadow-xs space-y-1">
+                    <p class="text-sm font-bold">Periksa kembali input Anda:</p>
+                    <ul class="list-disc list-inside text-xs font-medium space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-        <form method="POST" action="{{ route('cms.update') }}" enctype="multipart/form-data" class="space-y-5">
-            @csrf
-            @method('PUT')
+            <form method="POST" action="{{ route('cms.update') }}" enctype="multipart/form-data" class="space-y-6">
+                @csrf
+                @method('PUT')
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             <!-- ============================================================ -->
             <!-- 1. BANNER & NARASI UTAMA                                     -->
@@ -275,7 +281,42 @@
                     >
                 </div>
 
-                
+                <!-- ShopeeFood -->
+                <div class="p-3.5 rounded-xl bg-[#FAF7F2]/80 border border-[#EAE3D9] space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-6 h-6 rounded-full text-white text-xs font-extrabold flex items-center justify-center shrink-0" style="background-color: #EE4D2D;">S</span>
+                            <span class="text-sm font-bold text-stone-900">ShopeeFood</span>
+                            <span x-show="!shopeefoodAktif" class="px-2 py-0.5 rounded-md bg-stone-200/80 text-stone-600 text-[10px] font-bold" style="display: none;">
+                                Tutup Sementara
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            @click="shopeefoodAktif = !shopeefoodAktif"
+                            :style="shopeefoodAktif ? 'background-color: #10B981;' : 'background-color: #D6D3D1;'"
+                            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none"
+                            role="switch"
+                            :aria-checked="shopeefoodAktif"
+                        >
+                            <span
+                                :class="shopeefoodAktif ? 'translate-x-5' : 'translate-x-0'"
+                                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200"
+                            ></span>
+                        </button>
+                        <input type="hidden" name="shopeefood_aktif" :value="shopeefoodAktif ? 1 : 0">
+                    </div>
+                    <input
+                        type="text"
+                        name="shopeefood_url"
+                        value="{{ old('shopeefood_url', $beranda->shopeefood_url) }}"
+                        placeholder="https://shopee.co.id/..."
+                        class="w-full px-3.5 py-2 bg-white border border-[#EAE3D9] focus:border-[#7B1113]/50 rounded-xl text-xs sm:text-sm text-stone-700 focus:outline-none transition"
+                    >
+                    @error('shopeefood_url')
+                        <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
 
             <!-- ============================================================ -->
@@ -413,16 +454,19 @@
                     >
                 </div>
             </div>
+            </div>
 
             <!-- ============================================================ -->
             <!-- TOMBOL SIMPAN UTAMA                                          -->
             <!-- ============================================================ -->
-            <button
-                type="submit"
-                class="w-full py-3.5 px-6 bg-[#8A1315] hover:bg-[#700D0F] active:bg-[#5C0B0D] text-white font-extrabold tracking-widest uppercase rounded-xl shadow-md hover:shadow-lg transition text-sm sm:text-base cursor-pointer"
-            >
-                Simpan
-            </button>
+            <div class="flex justify-end">
+                <button
+                    type="submit"
+                    class="w-full sm:w-auto sm:min-w-[220px] py-3.5 px-8 bg-[#8A1315] hover:bg-[#700D0F] active:bg-[#5C0B0D] text-white font-extrabold tracking-widest uppercase rounded-xl shadow-md hover:shadow-lg transition text-sm sm:text-base cursor-pointer"
+                >
+                    Simpan
+                </button>
+            </div>
         </form>
 
         <!-- ================================================================ -->
@@ -506,6 +550,7 @@
                     Selesai Memilih
                 </button>
             </div>
+        </div>
         </div>
     </div>
 </x-app-layout>
