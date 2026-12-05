@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\CmsBeranda;
 use App\Models\KategoriMenu;
 use App\Models\Menu;
 use App\Models\SettingKatering;
@@ -65,6 +66,19 @@ class DatabaseSeeder extends Seeder
                 'min_dp_persen'    => 50,
             ]
         );
+
+        // 4b. Default Pengaturan CMS Beranda (pakai firstOrCreate agar nomor yang diubah Super Admin tidak tertimpa)
+        if (! CmsBeranda::query()->exists()) {
+            CmsBeranda::firstOrCreate(
+                ['id_cms_beranda' => 1],
+                [
+                    'hero_title'            => CmsBeranda::DEFAULT_HERO_TITLE,
+                    'foto_warung'           => null,
+                    'jam_buka'              => CmsBeranda::DEFAULT_JAM_BUKA,
+                    'no_whatsapp_reservasi' => CmsBeranda::DEFAULT_WHATSAPP_NUMBER,
+                ]
+            );
+        }
 
         // 5. Sample Data Master Kategori & Menu Awal
         $lauk = KategoriMenu::updateOrCreate(

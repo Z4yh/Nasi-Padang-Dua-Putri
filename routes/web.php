@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CmsBerandaController;
 use App\Http\Controllers\KategoriMenuController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ProfileController;
@@ -60,10 +61,12 @@ Route::middleware(['auth', 'role:penjual,super_admin'])->group(function () {
 // 4. RUTE KHUSUS SUPER ADMIN (Middleware: role:super_admin)
 // =========================================================================
 Route::middleware(['auth', 'role:super_admin'])->group(function () {
-    // CMS Konten Web (Beranda & Menu Favorit)
-    Route::get('/cms', function () {
-        return view('dashboard', ['title' => 'CMS Manajemen Konten Web']);
-    })->name('cms.index');
+    // CMS Konten Web (Pengaturan Beranda)
+    Route::get('/cms', [CmsBerandaController::class, 'index'])->name('cms.index');
+    Route::put('/cms', [CmsBerandaController::class, 'update'])->name('cms.update');
+    Route::put('/cms/foto-warung', [CmsBerandaController::class, 'updateFotoWarung'])->name('cms.foto-warung.update');
+    Route::put('/cms/hero-title', [CmsBerandaController::class, 'updateHeroTitle'])->name('cms.hero-title.update');
+    Route::put('/cms/jam-buka', [CmsBerandaController::class, 'updateJamBuka'])->name('cms.jam-buka.update');
 
     // Master Data Lanjutan
     Route::get('/master-data', function () {

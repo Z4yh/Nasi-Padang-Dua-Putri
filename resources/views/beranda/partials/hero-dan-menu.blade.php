@@ -28,7 +28,7 @@
 
         <!-- Judul Utama Serif -->
         <h1 class="font-brand-serif font-black text-2xl sm:text-3xl lg:text-4xl text-[#7B1113] tracking-wide leading-tight">
-            Citarasa Minang<br class="hidden sm:inline"> Autentik & Legendaris
+            {{ \App\Models\CmsBeranda::getHeroTitle() }}
         </h1>
 
         <!-- Deskripsi Pengantar -->
@@ -40,13 +40,12 @@
     <!-- Kolom Foto Banner Rumah Makan -->
     <div class="lg:col-span-6">
         @php
-            $fotoWarungPublic = 'images/beranda/warung.jpg';
-            $adaFotoWarung = file_exists(public_path($fotoWarungPublic));
+            $fotoWarungUrl = \App\Models\CmsBeranda::getFotoWarungUrl();
         @endphp
 
         <div class="rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-[#EAE3D9] bg-[#F5EFE6] relative">
-            @if ($adaFotoWarung)
-                <img src="{{ asset($fotoWarungPublic) }}" alt="Rumah Makan Tiga Putri" class="w-full h-56 sm:h-72 lg:h-80 object-cover" />
+            @if ($fotoWarungUrl)
+                <img src="{{ $fotoWarungUrl }}" alt="Rumah Makan Tiga Putri" class="w-full h-56 sm:h-72 lg:h-80 object-cover" />
             @else
                 {{-- Placeholder polos kotak krem dengan ikon (tanpa link internet) --}}
                 <div class="w-full h-56 sm:h-72 lg:h-80 flex flex-col items-center justify-center p-6 text-center text-stone-500 bg-gradient-to-b from-[#F7F2EB] to-[#EFE7DC]">
