@@ -137,10 +137,8 @@
         @if ($showShopeeFood)
         <!-- ShopeeFood -->
         <a href="{{ $shopeeFoodUrl }}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-[#FAF7F2] p-4 sm:py-5 rounded-2xl border border-[#EAE3D9] flex items-center sm:justify-center text-left sm:text-center gap-3 transition shadow-2xs group">
-            <div class="w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-extrabold text-lg" style="background-color: #EE4D2D;">
-                    S
-                </div>
+            <div class="w-12 h-12 sm:w-28 sm:h-16 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                <img src="{{ asset('images/logo/Shopee-Food-Logo.png') }}" alt="Logo ShopeeFood" class="w-full h-full object-contain">
             </div>
             <div class="sm:hidden">
                 <span class="text-sm font-bold text-stone-800 block">ShopeeFood</span>
