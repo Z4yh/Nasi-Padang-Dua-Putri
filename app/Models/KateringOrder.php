@@ -63,22 +63,24 @@ class KateringOrder extends Model
      *
      * @return array<string>
      */
-    public function statusBerikutnya(): array
-    {
-        return match ($this->status_pesanan) {
-            'menunggu_dp' => ['diproses', 'dibatalkan'],
-            'diproses'    => ['siap_kirim', 'dibatalkan'],
-            'siap_kirim'  => ['selesai', 'dibatalkan'],
-            default       => [],
-        };
-    }
+       // Alur status: kunci = status sekarang, isi = status yang boleh dipilih berikutnya
+    public const ALUR_STATUS = [
+        'menunggu_dp' => ['diproses', 'dibatalkan'],
+        'diproses'    => ['siap_kirim', 'dibatalkan'],
+        'siap_kirim'  => ['selesai', 'dibatalkan'],
+        'selesai'     => [],   // terkunci
+        'dibatalkan'  => [],   // terkunci
+    ];
 
     /**
-     * Cek apakah pesanan diizinkan berpindah ke status target.
+     * Daftar status yang boleh dipilih setelah status pesanan saat ini.
+     *
+     * @return array<string>
      */
-    public function bisaUbahKeStatus(string $statusBaru): bool
+    public function statusBerikutnya(): array
     {
-        return in_array($statusBaru, $this->statusBerikutnya(), true);
+        // Kalau status tidak dikenal (misalnya diarsipkan), anggap tidak ada pilihan berikutnya
+        return self::ALUR_STATUS[$this->status_pesanan] ?? [];
     }
 
     /**
