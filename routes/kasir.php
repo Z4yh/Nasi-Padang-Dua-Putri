@@ -15,4 +15,7 @@ Route::middleware(['auth', 'role:penjual,super_admin'])->prefix('kasir')->name('
     Route::patch('/orders/{posOrder}/pending', [KasirController::class, 'markPending'])->name('orders.pending');
     Route::patch('/orders/{posOrder}/resume', [KasirController::class, 'resumePending'])->name('orders.resume');
     Route::patch('/orders/{posOrder}/cancel', [KasirController::class, 'cancelOrder'])->name('orders.cancel');
+    Route::post('/orders/{posOrder}/pay', [KasirController::class, 'payCash'])->name('orders.pay');
+    Route::post('/orders/{posOrder}/void', [KasirController::class, 'voidOrder'])->name('orders.void');
+    Route::get('/orders/{posOrder}/receipt', [KasirController::class, 'receipt'])->name('orders.receipt');
 });

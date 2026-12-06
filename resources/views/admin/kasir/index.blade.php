@@ -64,6 +64,23 @@
                         ></span>
                     </button>
 
+                    {{-- Chip Transaksi Lunas Hari Ini (untuk Cetak Ulang & Void Super Admin) --}}
+                    <button
+                        type="button"
+                        @click="paidModalOpen = true"
+                        class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition active:scale-95 bg-emerald-50/80 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                        aria-label="Buka daftar transaksi lunas hari ini"
+                    >
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Transaksi Lunas</span>
+                        <span
+                            class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white"
+                            x-text="recentPaidCount"
+                        ></span>
+                    </button>
+
                     {{-- Kode Terminal --}}
                     <span
                         class="text-xs font-bold text-stone-500 tracking-wide px-2.5 py-1.5 rounded-lg bg-[#FAF6F0] border border-[#EAE0D0]"
@@ -441,25 +458,108 @@
                         </div>
                     </section>
 
+                    {{-- 5B. PEMBAYARAN TUNAI (Section 4.5) --}}
+                    <section class="bg-white rounded-2xl border border-[#EAE0D0] shadow-xs p-4 sm:p-5 space-y-3.5" aria-label="Metode Bayar Instan">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-xs sm:text-sm font-extrabold text-stone-900 uppercase tracking-wide">
+                                Metode Bayar Instan
+                            </h2>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                Tunai (Cash)
+                            </span>
+                        </div>
+
+                        {{-- Input Uang Diterima / Dibayar Pembeli --}}
+                        <div>
+                            <label for="kasir_uang_diterima" class="block text-xs font-bold text-stone-700 mb-1.5">
+                                Uang Diterima / Dibayar Pembeli
+                            </label>
+                            <div class="flex items-center bg-[#FAF6F0] border border-[#EAE0D0] rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-[#7B1113]/25 focus-within:border-[#7B1113] transition">
+                                <span class="text-sm font-extrabold text-stone-500 mr-2 shrink-0">Rp</span>
+                                <input
+                                    id="kasir_uang_diterima"
+                                    type="text"
+                                    inputmode="numeric"
+                                    :value="cashInputFormatted"
+                                    @input="handleCashInput($event.target.value)"
+                                    placeholder="0"
+                                    class="w-full min-h-[38px] bg-transparent border-0 text-base sm:text-lg font-black text-stone-900 placeholder:text-stone-400 focus:ring-0 px-0 text-right"
+                                />
+                            </div>
+                        </div>
+
+                        {{-- Nominal Cepat: Uang Pas + Maks 3 Pecahan --}}
+                        <div class="flex flex-wrap gap-2" x-show="activeOrder.items.length > 0 && activeOrder.total > 0">
+                            <button
+                                type="button"
+                                @click="setCashAmount(activeOrder.total)"
+                                class="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95"
+                                :class="cashAmount === activeOrder.total
+                                    ? 'bg-[#7B1113] border-[#7B1113] text-white'
+                                    : 'bg-[#FAF6F0] border-[#EAE0D0] text-stone-800 hover:bg-[#F3ECE0]'"
+                            >
+                                Uang Pas
+                            </button>
+
+                            <template x-for="nominal in quickCashOptions" :key="'quick-' + nominal">
+                                <button
+                                    type="button"
+                                    @click="setCashAmount(nominal)"
+                                    class="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95"
+                                    :class="cashAmount === nominal
+                                        ? 'bg-[#7B1113] border-[#7B1113] text-white'
+                                        : 'bg-white border-stone-200 text-stone-700 hover:bg-[#FAF6F0]'"
+                                    x-text="formatShortNominal(nominal)"
+                                ></button>
+                            </template>
+                        </div>
+
+                        {{-- Kartu Uang Kembalian --}}
+                        <div
+                            class="p-3.5 rounded-xl border flex items-center justify-between gap-3"
+                            :class="activeOrder.items.length > 0 && cashAmount < activeOrder.total
+                                ? 'bg-rose-50 border-rose-200'
+                                : 'bg-[#FAF6F0] border-[#EAE0D0]'"
+                        >
+                            <div>
+                                <div class="text-xs font-extrabold text-stone-800">Uang Kembalian</div>
+                                <div class="text-[11px] text-stone-500">Wajib diserahkan ke pelanggan</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <template x-if="activeOrder.items.length === 0">
+                                    <span class="text-sm font-extrabold text-stone-400">Rp 0</span>
+                                </template>
+                                <template x-if="activeOrder.items.length > 0 && cashAmount < activeOrder.total">
+                                    <span class="text-sm sm:text-base font-black text-rose-700" x-text="'Kurang ' + formatRupiah(shortfallAmount)"></span>
+                                </template>
+                                <template x-if="activeOrder.items.length > 0 && cashAmount >= activeOrder.total">
+                                    <span class="text-base sm:text-lg font-black text-emerald-700" x-text="formatRupiah(changeAmount)"></span>
+                                </template>
+                            </div>
+                        </div>
+                    </section>
+
                     {{-- 6. AKSI BAWAH (Section 4.6) --}}
                     <div class="bg-white rounded-2xl border border-[#EAE0D0] shadow-xs p-4 space-y-3">
-                        {{-- Tombol Utama Bayar: TAMPIL TETAPI NONAKTIF di Tahap 2 (sesuai PRD Commit 2) --}}
+                        {{-- Tombol Utama Bayar Tunai & Cetak Struk --}}
                         <div>
                             <button
                                 type="button"
-                                disabled
+                                @click="processCashPayment()"
+                                :disabled="!canProcessPayment"
                                 aria-disabled="true"
-                                title="Pembayaran tunai & cetak struk diaktifkan pada Tahap 3"
-                                class="w-full min-h-[48px] py-3 px-4 rounded-xl bg-stone-200 text-stone-500 border border-stone-300 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-75"
+                                :aria-disabled="(!canProcessPayment).toString()"
+                                class="w-full min-h-[48px] py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition"
+                                :class="canProcessPayment
+                                    ? 'bg-[#7B1113] hover:bg-[#630E10] active:bg-[#4E090B] text-white shadow-md cursor-pointer'
+                                    : 'bg-stone-200 text-stone-500 border border-stone-300 cursor-not-allowed opacity-75'"
                             >
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                 </svg>
-                                <span>PROSES BAYAR &amp; CETAK STRUK</span>
+                                <span x-text="paying ? 'MEMPROSES...' : 'PROSES BAYAR & CETAK STRUK'">PROSES BAYAR &amp; CETAK STRUK</span>
                             </button>
-                            <p class="text-[11px] text-center text-stone-400 mt-1.5">
-                                Metode Tunai (Cash) &amp; cetak struk diaktifkan di Tahap 3.
-                            </p>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-stone-100">
@@ -524,6 +624,8 @@
                 activeOrder: initialState.active_order,
                 pendingOrders: initialState.pending_orders || [],
                 pendingCount: initialState.pending_count || 0,
+                recentPaidOrders: initialState.recent_paid_orders || [],
+                recentPaidCount: initialState.recent_paid_count || 0,
                 categories: initialState.categories || [],
                 menus: initialState.menus || [],
                 permissions: initialState.permissions || { can_apply_discount: false, can_void: false },
@@ -532,13 +634,23 @@
                 customerInput: '',
                 tableInput: '',
                 noteInput: '',
+                cashAmount: 0,
 
                 loadingCatalog: false,
                 syncing: false,
                 busyAction: false,
+                paying: false,
                 errorMessage: null,
 
                 pendingModalOpen: false,
+                paidModalOpen: false,
+                receiptModalOpen: false,
+                receiptOrder: null,
+                receiptIsCopy: false,
+                voidModalOpen: false,
+                voidTargetOrder: null,
+                voidReason: '',
+                voidError: null,
                 clearModalOpen: false,
                 cancelModalOpen: false,
                 cancelTargetOrder: null,
@@ -792,8 +904,11 @@
                     this.activeOrder = state.active_order;
                     this.pendingOrders = state.pending_orders || [];
                     this.pendingCount = state.pending_count || 0;
+                    this.recentPaidOrders = state.recent_paid_orders || [];
+                    this.recentPaidCount = state.recent_paid_count || 0;
                     if (state.categories) this.categories = state.categories;
                     if (state.menus) this.menus = state.menus;
+                    this.cashAmount = 0;
                     this.hydrateInputsFromActiveOrder();
                 },
 
@@ -983,6 +1098,150 @@
                     } catch (e) {
                         console.error(e);
                         this.discountError = 'Koneksi bermasalah saat menyimpan diskon.';
+                    } finally {
+                        this.busyAction = false;
+                    }
+                },
+
+                get cashInputFormatted() {
+                    const num = Math.max(0, Math.round(Number(this.cashAmount) || 0));
+                    return num === 0 ? '' : num.toLocaleString('id-ID');
+                },
+
+                handleCashInput(rawValue) {
+                    const digits = String(rawValue || '').replace(/\D+/g, '');
+                    this.cashAmount = digits === '' ? 0 : parseInt(digits, 10);
+                },
+
+                setCashAmount(amount) {
+                    this.cashAmount = Math.max(0, Math.round(Number(amount) || 0));
+                },
+
+                get quickCashOptions() {
+                    const total = Math.max(0, Math.round(Number(this.activeOrder?.total) || 0));
+                    if (total <= 0) return [];
+                    const steps = [10000, 50000, 100000];
+                    const set = new Set();
+                    steps.forEach((step) => {
+                        const rounded = Math.ceil(total / step) * step;
+                        if (rounded > total) set.add(rounded);
+                    });
+                    return Array.from(set).sort((a, b) => a - b).slice(0, 3);
+                },
+
+                formatShortNominal(amount) {
+                    if (amount >= 1000 && amount % 1000 === 0) {
+                        return (amount / 1000) + 'k';
+                    }
+                    return this.formatRupiah(amount);
+                },
+
+                get changeAmount() {
+                    const total = Math.max(0, Number(this.activeOrder?.total) || 0);
+                    return Math.max(0, this.cashAmount - total);
+                },
+
+                get shortfallAmount() {
+                    const total = Math.max(0, Number(this.activeOrder?.total) || 0);
+                    return Math.max(0, total - this.cashAmount);
+                },
+
+                get canProcessPayment() {
+                    return !this.busyAction
+                        && !this.paying
+                        && (this.activeOrder?.items?.length || 0) > 0
+                        && this.cashAmount >= (Number(this.activeOrder?.total) || 0);
+                },
+
+                async processCashPayment() {
+                    if (!this.canProcessPayment) return;
+                    this.paying = true;
+                    this.busyAction = true;
+                    this.errorMessage = null;
+
+                    try {
+                        await this.flushAllPendingEdits();
+
+                        const res = await fetch(`/kasir/orders/${this.activeOrder.id_pos}/pay`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': this.csrfToken,
+                            },
+                            body: JSON.stringify({ uang_diterima: this.cashAmount }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            this.errorMessage = data.message || 'Gagal memproses pembayaran tunai.';
+                            return;
+                        }
+
+                        this.receiptOrder = data.paid_order;
+                        this.receiptIsCopy = false;
+                        this.receiptModalOpen = true;
+                        this.applyStatePayload(data.state);
+                        this.displayToast(data.message || 'Pembayaran tunai berhasil');
+                    } catch (e) {
+                        console.error(e);
+                        this.errorMessage = 'Koneksi bermasalah saat memproses pembayaran.';
+                    } finally {
+                        this.paying = false;
+                        this.busyAction = false;
+                    }
+                },
+
+                openReceiptModal(order, isCopy = true) {
+                    this.receiptOrder = order;
+                    this.receiptIsCopy = isCopy;
+                    this.paidModalOpen = false;
+                    this.receiptModalOpen = true;
+                },
+
+                openPrintReceiptWindow() {
+                    if (!this.receiptOrder) return;
+                    const copyFlag = this.receiptIsCopy ? 1 : 0;
+                    window.open(`/kasir/orders/${this.receiptOrder.id_pos}/receipt?copy=${copyFlag}`, '_blank', 'noopener');
+                },
+
+                openVoidModal(order) {
+                    if (!this.permissions.can_void) return;
+                    this.voidTargetOrder = order;
+                    this.voidReason = '';
+                    this.voidError = null;
+                    this.voidModalOpen = true;
+                },
+
+                async confirmVoidOrder() {
+                    if (!this.permissions.can_void || !this.voidTargetOrder || this.busyAction) return;
+                    this.voidError = null;
+                    this.busyAction = true;
+
+                    try {
+                        const res = await fetch(`/kasir/orders/${this.voidTargetOrder.id_pos}/void`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': this.csrfToken,
+                            },
+                            body: JSON.stringify({ void_alasan: this.voidReason }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            this.voidError = data.message || 'Gagal melakukan void transaksi.';
+                            return;
+                        }
+
+                        this.applyStatePayload(data.state);
+                        this.voidModalOpen = false;
+                        this.voidTargetOrder = null;
+                        this.displayToast(data.message || 'Transaksi berhasil di-void');
+                    } catch (e) {
+                        console.error(e);
+                        this.voidError = 'Koneksi bermasalah saat melakukan void.';
                     } finally {
                         this.busyAction = false;
                     }

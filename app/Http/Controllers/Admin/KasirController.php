@@ -327,6 +327,99 @@ class KasirController extends Controller
     }
 
     /**
+     * Proses pembayaran tunai penuh dan ubah status order menjadi 'lunas'.
+     */
+    public function payCash(Request $request, PosOrder $posOrder): JsonResponse
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $this->authorizeOrderAccess($user, $posOrder);
+
+        $validated = $request->validate([
+            'uang_diterima' => ['required', 'integer', 'min:0'],
+        ], [
+            'uang_diterima.required' => 'Nominal uang diterima wajib diisi.',
+            'uang_diterima.integer' => 'Nominal uang diterima harus berupa angka bulat rupiah.',
+            'uang_diterima.min' => 'Nominal uang diterima tidak boleh negatif.',
+        ]);
+
+        try {
+            $paidOrder = $this->posOrderService->payCash($posOrder, $user, (int) $validated['uang_diterima']);
+            $paidOrder->load(['items', 'kasir:id_user,nama_lengkap']);
+            $nextActiveDraft = $this->getOrCreateActiveDraft($user);
+
+            return response()->json([
+                'message' => "Pembayaran tunai #{$paidOrder->nomor_order} berhasil.",
+                'paid_order' => $this->serializeOrder($paidOrder),
+                'receipt_url' => route('kasir.orders.receipt', ['posOrder' => $paidOrder->id_pos, 'copy' => 0]),
+                'state' => $this->buildStatePayload($user, $nextActiveDraft),
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Batalkan (void) transaksi yang sudah lunas — khusus Super Admin dengan alasan wajib.
+     */
+    public function voidOrder(Request $request, PosOrder $posOrder): JsonResponse
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'void_alasan' => ['required', 'string', 'max:255'],
+        ], [
+            'void_alasan.required' => 'Alasan void wajib diisi.',
+            'void_alasan.max' => 'Alasan void maksimal 255 karakter.',
+        ]);
+
+        try {
+            $voidedOrder = $this->posOrderService->voidOrder($posOrder, $user, $validated['void_alasan']);
+            $voidedOrder->load(['items', 'kasir:id_user,nama_lengkap']);
+            $activeDraft = $this->getOrCreateActiveDraft($user);
+
+            return response()->json([
+                'message' => "Transaksi #{$voidedOrder->nomor_order} berhasil di-void.",
+                'voided_order' => $this->serializeOrder($voidedOrder),
+                'state' => $this->buildStatePayload($user, $activeDraft),
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Tampilkan halaman struk cetak (thermal 58mm/80mm) untuk order lunas atau void.
+     */
+    public function receipt(Request $request, PosOrder $posOrder): View
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $this->authorizeOrderAccess($user, $posOrder);
+
+        if (! in_array($posOrder->status, [PosOrder::STATUS_LUNAS, PosOrder::STATUS_VOID], true)) {
+            abort(422, 'Struk hanya tersedia untuk transaksi yang sudah lunas.');
+        }
+
+        $posOrder->load(['items', 'kasir:id_user,nama_lengkap']);
+        $isCopy = $request->boolean('copy', true);
+        $paperWidth = in_array((string) $request->query('width'), ['58', '80'], true)
+            ? (string) $request->query('width')
+            : '80';
+
+        return view('admin.kasir.receipt', [
+            'order' => $posOrder,
+            'isCopy' => $isCopy,
+            'paperWidth' => $paperWidth,
+        ]);
+    }
+
+    /**
      * Pastikan penjual hanya mengakses order miliknya sendiri; super_admin bisa mengakses semua order.
      */
     protected function authorizeOrderAccess(User $user, PosOrder $order): void
@@ -427,10 +520,31 @@ class KasirController extends Controller
 
         $pendingOrders = $pendingQuery->get()->map(fn (PosOrder $order) => $this->serializeOrder($order))->values();
 
+        // Transaksi lunas & void hari ini (WIB) untuk Cetak Ulang Struk & Void Admin
+        $todayStart = \Carbon\Carbon::now(PosOrderService::TIMEZONE)->startOfDay();
+        $todayEnd = $todayStart->copy()->addDay();
+
+        $paidQuery = PosOrder::query()
+            ->with(['items', 'kasir:id_user,nama_lengkap'])
+            ->whereIn('status', [PosOrder::STATUS_LUNAS, PosOrder::STATUS_VOID])
+            ->whereNotNull('dibayar_at')
+            ->where('dibayar_at', '>=', $todayStart)
+            ->where('dibayar_at', '<', $todayEnd)
+            ->orderByDesc('dibayar_at')
+            ->orderByDesc('id_pos');
+
+        if (! $user->isSuperAdmin()) {
+            $paidQuery->where('id_kasir', $user->id_user);
+        }
+
+        $recentPaidOrders = $paidQuery->get()->map(fn (PosOrder $order) => $this->serializeOrder($order))->values();
+
         return [
             'active_order' => $this->serializeOrder($activeDraft->loadMissing('items')),
             'pending_orders' => $pendingOrders,
             'pending_count' => $pendingOrders->count(),
+            'recent_paid_orders' => $recentPaidOrders,
+            'recent_paid_count' => $recentPaidOrders->where('status', PosOrder::STATUS_LUNAS)->count(),
             'categories' => $categories,
             'menus' => $menus,
             'permissions' => [
@@ -471,6 +585,16 @@ class KasirController extends Controller
             'diskon_alasan' => $order->diskon_alasan,
             'total' => (int) $order->total,
             'status' => $order->status,
+            'metode_bayar' => $order->metode_bayar ?: PosOrder::METODE_TUNAI,
+            'uang_diterima' => $order->uang_diterima !== null ? (int) $order->uang_diterima : null,
+            'kembalian' => $order->kembalian !== null ? (int) $order->kembalian : null,
+            'dibayar_at_wib' => $order->dibayar_at
+                ? $order->dibayar_at->copy()->setTimezone(PosOrderService::TIMEZONE)->format('d/m/Y H:i') . ' WIB'
+                : null,
+            'void_alasan' => $order->void_alasan,
+            'void_at_wib' => $order->void_at
+                ? $order->void_at->copy()->setTimezone(PosOrderService::TIMEZONE)->format('d/m/Y H:i') . ' WIB'
+                : null,
             'items' => $items,
             'menu_count' => $items->count(),
             'total_qty' => (int) $items->sum('qty'),
