@@ -71,6 +71,22 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Cek status persetujuan & keaktifan akun
+        $user = Auth::user();
+        if ((int) $user->status_aktif === 0) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'username' => 'Akun Anda masih menunggu persetujuan (ACC) Super Admin. Silakan hubungi Super Admin untuk aktivasi.',
+            ]);
+        }
+
+        if ((int) $user->status_aktif !== 1) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'username' => 'Akun Anda sedang dinonaktifkan oleh Super Admin.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

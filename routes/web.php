@@ -68,9 +68,13 @@ Route::middleware(['auth', 'role:super_admin'])->group(function () {
     })->name('master-data.index');
 
     // Kelola Akun & Hak Akses Pengguna
-    Route::get('/kelola-akun', function () {
-        return view('dashboard', ['title' => 'Kelola Akun & Hak Akses Pengguna']);
-    })->name('kelola-akun.index');
+    Route::get('/kelola-akun', [\App\Http\Controllers\KelolaAkunController::class, 'index'])->name('kelola-akun.index');
+    Route::post('/kelola-akun', [\App\Http\Controllers\KelolaAkunController::class, 'store'])->name('kelola-akun.store');
+    Route::patch('/kelola-akun/{user}/approve', [\App\Http\Controllers\KelolaAkunController::class, 'approve'])->name('kelola-akun.approve');
+    Route::delete('/kelola-akun/{user}/reject', [\App\Http\Controllers\KelolaAkunController::class, 'reject'])->name('kelola-akun.reject');
+    Route::put('/kelola-akun/{user}', [\App\Http\Controllers\KelolaAkunController::class, 'update'])->name('kelola-akun.update');
+    Route::patch('/kelola-akun/{user}/deactivate', [\App\Http\Controllers\KelolaAkunController::class, 'deactivate'])->name('kelola-akun.deactivate');
+    Route::patch('/kelola-akun/{user}/restore', [\App\Http\Controllers\KelolaAkunController::class, 'restore'])->name('kelola-akun.restore');
 });
 
 require __DIR__.'/katering.php';
