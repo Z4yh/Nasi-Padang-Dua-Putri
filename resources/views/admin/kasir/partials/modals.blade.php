@@ -1,0 +1,333 @@
+{{-- Modal Daftar Tagihan Pending --}}
+<div
+    x-show="pendingModalOpen"
+    x-cloak
+    @keydown.escape.window="pendingModalOpen = false"
+    class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Daftar Tagihan Pending"
+>
+    <div
+        x-show="pendingModalOpen"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        @click="pendingModalOpen = false"
+        class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs"
+        aria-hidden="true"
+    ></div>
+
+    <div
+        x-show="pendingModalOpen"
+        x-transition:enter="transition ease-out duration-250 transform"
+        x-transition:enter-start="translate-y-full sm:translate-y-0 sm:scale-95 sm:opacity-0"
+        x-transition:enter-end="translate-y-0 sm:scale-100 sm:opacity-100"
+        x-transition:leave="transition ease-in duration-150 transform"
+        x-transition:leave-start="translate-y-0 sm:scale-100 sm:opacity-100"
+        x-transition:leave-end="translate-y-full sm:translate-y-0 sm:scale-95 sm:opacity-0"
+        class="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-stone-200 p-5 sm:p-6 max-h-[88vh] flex flex-col z-10"
+    >
+        <div class="flex items-center justify-between pb-3 border-b border-stone-200/80">
+            <div>
+                <h3 class="text-base sm:text-lg font-extrabold text-[#7B1113]">
+                    Tagihan Pending
+                </h3>
+                <p class="text-xs text-stone-500 mt-0.5">
+                    Pilih tagihan sementara untuk dilanjutkan ke layar kasir aktif.
+                </p>
+            </div>
+            <button
+                type="button"
+                @click="pendingModalOpen = false"
+                class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition"
+                aria-label="Tutup daftar tagihan pending"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="overflow-y-auto py-4 space-y-3 flex-1">
+            <template x-if="pendingOrders.length === 0">
+                <div class="text-center py-10 px-4 bg-[#FAF6F0] rounded-2xl border border-dashed border-stone-300">
+                    <p class="text-sm font-bold text-stone-700">Belum ada tagihan pending</p>
+                    <p class="text-xs text-stone-500 mt-1">
+                        Gunakan tombol "Simpan Tagihan (Pending)" jika pembeli ingin membayar nanti.
+                    </p>
+                </div>
+            </template>
+
+            <template x-for="pending in pendingOrders" :key="pending.id_pos">
+                <div class="rounded-2xl border border-stone-200 bg-[#FAF6F0]/60 p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-extrabold text-[#7B1113]" x-text="'#' + pending.nomor_order"></span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 uppercase">
+                                    Pending
+                                </span>
+                                <span class="text-[11px] text-stone-500" x-text="pending.updated_at_wib"></span>
+                            </div>
+                            <div class="text-xs font-bold text-stone-800 mt-1">
+                                <span x-text="pending.nama_pelanggan || 'Umum'"></span>
+                                <span class="text-stone-400 font-normal">•</span>
+                                <span class="text-stone-600 font-semibold" x-text="pending.tipe === 'makan_sini' ? ('Makan Sini' + (pending.no_meja ? ' (Meja ' + pending.no_meja + ')' : '')) : 'Bungkus'"></span>
+                            </div>
+                            <div class="text-[11px] text-stone-500 mt-0.5" x-text="pending.menu_count + ' Menu / ' + pending.total_qty + ' Porsi'"></div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-sm font-black text-stone-900" x-text="formatRupiah(pending.total)"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1">
+                        <button
+                            type="button"
+                            @click="resumePendingOrder(pending.id_pos)"
+                            :disabled="busyAction"
+                            class="flex-1 min-h-[44px] px-3 py-2 bg-[#7B1113] hover:bg-[#630E10] text-white text-xs font-bold rounded-xl transition disabled:opacity-50"
+                        >
+                            Lanjutkan
+                        </button>
+                        <button
+                            type="button"
+                            @click="openCancelModal(pending)"
+                            :disabled="busyAction"
+                            class="min-h-[44px] px-3.5 py-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition disabled:opacity-50"
+                        >
+                            Batalkan
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+
+{{-- Modal Konfirmasi Kosongkan Tagihan --}}
+<div
+    x-show="clearModalOpen"
+    x-cloak
+    @keydown.escape.window="clearModalOpen = false"
+    class="fixed inset-0 z-[110] flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Konfirmasi Kosongkan Tagihan"
+>
+    <div
+        x-show="clearModalOpen"
+        @click="clearModalOpen = false"
+        class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs"
+        aria-hidden="true"
+    ></div>
+
+    <div class="relative bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 text-center space-y-4 z-10">
+        <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 mx-auto flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+        </div>
+        <div>
+            <h4 class="font-bold text-stone-900 text-base">Kosongkan Tagihan Ini?</h4>
+            <p class="text-xs text-stone-500 mt-1">
+                Semua menu pada Order <strong x-text="'#' + activeOrder.nomor_order"></strong> akan dihapus dari daftar tagihan berjalan.
+            </p>
+        </div>
+        <div class="flex items-center gap-3 pt-1">
+            <button
+                type="button"
+                @click="clearModalOpen = false"
+                class="flex-1 min-h-[44px] py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl transition"
+            >
+                Batal
+            </button>
+            <button
+                type="button"
+                @click="confirmClearItems()"
+                :disabled="busyAction"
+                class="flex-1 min-h-[44px] py-2.5 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-xs disabled:opacity-50"
+            >
+                Ya, Kosongkan
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- Modal Konfirmasi Batalkan Pesanan --}}
+<div
+    x-show="cancelModalOpen"
+    x-cloak
+    @keydown.escape.window="cancelModalOpen = false"
+    class="fixed inset-0 z-[110] flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Konfirmasi Batal Pesanan"
+>
+    <div
+        x-show="cancelModalOpen"
+        @click="cancelModalOpen = false"
+        class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs"
+        aria-hidden="true"
+    ></div>
+
+    <div class="relative bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 space-y-4 z-10">
+        <div class="text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-700 mx-auto flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </div>
+            <h4 class="font-bold text-stone-900 text-base">Batalkan Pesanan?</h4>
+            <p class="text-xs text-stone-500 mt-1">
+                Order <strong x-text="'#' + (cancelTargetOrder?.nomor_order || activeOrder.nomor_order)"></strong> akan ditandai sebagai <strong>Batal</strong> dan nomor order tidak digunakan ulang.
+            </p>
+        </div>
+
+        <div>
+            <label for="cancel_reason_input" class="block text-xs font-bold text-stone-700 mb-1">
+                Alasan Pembatalan <span class="font-normal text-stone-400">(Opsional)</span>
+            </label>
+            <input
+                id="cancel_reason_input"
+                type="text"
+                maxlength="255"
+                x-model="cancelReason"
+                placeholder="misal: Pembeli ganti pikiran / salah input"
+                class="w-full min-h-[44px] bg-[#FAF6F0] border border-stone-200 rounded-xl px-3.5 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:ring-2 focus:ring-[#7B1113]/30 focus:border-[#7B1113]"
+            />
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+            <button
+                type="button"
+                @click="cancelModalOpen = false"
+                :disabled="busyAction"
+                class="flex-1 min-h-[44px] py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl transition disabled:opacity-50"
+            >
+                Kembali
+            </button>
+            <button
+                type="button"
+                @click="confirmCancelOrder()"
+                :disabled="busyAction"
+                class="flex-1 min-h-[44px] py-2.5 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition shadow-xs disabled:opacity-50"
+            >
+                Ya, Batalkan
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- Modal Diskon Manual (Khusus Super Admin) --}}
+<template x-if="permissions.can_apply_discount">
+    <div
+        x-show="discountModalOpen"
+        x-cloak
+        @keydown.escape.window="discountModalOpen = false"
+        class="fixed inset-0 z-[110] flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Atur Diskon Manual"
+    >
+        <div
+            x-show="discountModalOpen"
+            @click="discountModalOpen = false"
+            class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs"
+            aria-hidden="true"
+        ></div>
+
+        <form
+            @submit.prevent="submitDiscount()"
+            class="relative bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 space-y-4 z-10"
+        >
+            <div class="flex items-center justify-between border-b border-stone-200 pb-3">
+                <h4 class="font-bold text-stone-900 text-base">Diskon Member / Promo</h4>
+                <button
+                    type="button"
+                    @click="discountModalOpen = false"
+                    class="min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 hover:text-stone-700 rounded-full"
+                    aria-label="Tutup modal diskon"
+                >
+                    ✕
+                </button>
+            </div>
+
+            <template x-if="discountError">
+                <div class="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium" x-text="discountError"></div>
+            </template>
+
+            <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Jenis Potongan</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button
+                        type="button"
+                        @click="discountForm.mode = 'nominal'"
+                        :class="discountForm.mode === 'nominal' ? 'border-[#7B1113] bg-[#FDF4F4] text-[#7B1113] font-bold' : 'border-stone-200 bg-white text-stone-700 font-semibold'"
+                        class="min-h-[44px] rounded-xl border text-xs transition"
+                    >
+                        Nominal (Rp)
+                    </button>
+                    <button
+                        type="button"
+                        @click="discountForm.mode = 'persen'"
+                        :class="discountForm.mode === 'persen' ? 'border-[#7B1113] bg-[#FDF4F4] text-[#7B1113] font-bold' : 'border-stone-200 bg-white text-stone-700 font-semibold'"
+                        class="min-h-[44px] rounded-xl border text-xs transition"
+                    >
+                        Persentase (%)
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <label for="discount_value_input" class="block text-xs font-bold text-stone-700 mb-1">
+                    <span x-text="discountForm.mode === 'persen' ? 'Persentase Diskon (0–100%)' : 'Nominal Diskon (Rp)'"></span>
+                </label>
+                <input
+                    id="discount_value_input"
+                    type="number"
+                    min="0"
+                    :max="discountForm.mode === 'persen' ? 100 : activeOrder.subtotal"
+                    x-model.number="discountForm.value"
+                    class="w-full min-h-[44px] bg-[#FAF6F0] border border-stone-200 rounded-xl px-3.5 py-2 text-sm font-bold text-stone-900 focus:ring-2 focus:ring-[#7B1113]/30 focus:border-[#7B1113]"
+                    required
+                />
+            </div>
+
+            <div>
+                <label for="discount_reason_input" class="block text-xs font-bold text-stone-700 mb-1">
+                    Alasan Diskon <span class="text-rose-600">*Wajib jika diskon &gt; 0</span>
+                </label>
+                <input
+                    id="discount_reason_input"
+                    type="text"
+                    maxlength="200"
+                    x-model="discountForm.reason"
+                    placeholder="misal: Promo pelanggan tetap"
+                    class="w-full min-h-[44px] bg-[#FAF6F0] border border-stone-200 rounded-xl px-3.5 py-2 text-xs text-stone-900 placeholder:text-stone-400 focus:ring-2 focus:ring-[#7B1113]/30 focus:border-[#7B1113]"
+                />
+            </div>
+
+            <div class="flex items-center gap-3 pt-1">
+                <button
+                    type="button"
+                    @click="discountModalOpen = false"
+                    class="flex-1 min-h-[44px] py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl transition"
+                >
+                    Batal
+                </button>
+                <button
+                    type="submit"
+                    :disabled="busyAction"
+                    class="flex-1 min-h-[44px] py-2.5 px-3 bg-[#7B1113] hover:bg-[#630E10] text-white text-xs font-bold rounded-xl transition shadow-xs disabled:opacity-50"
+                >
+                    Simpan Diskon
+                </button>
+            </div>
+        </form>
+    </div>
+</template>
