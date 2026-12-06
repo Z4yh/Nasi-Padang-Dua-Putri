@@ -58,7 +58,7 @@
                             <input
                                 type="date"
                                 name="dari"
-                                value="{{ $dariBln }}"
+                                value="{{ $dari }}"
                                 class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-[#8B1E1E] focus:outline-none"
                             >
                         </div>
