@@ -458,84 +458,139 @@
                         </div>
                     </section>
 
-                    {{-- 5B. PEMBAYARAN TUNAI (Section 4.5) --}}
+                    {{-- 5B. PEMBAYARAN INSTAN (TUNAI / QRIS STATIS) --}}
                     <section class="bg-white rounded-2xl border border-[#EAE0D0] shadow-xs p-4 sm:p-5 space-y-3.5" aria-label="Metode Bayar Instan">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-xs sm:text-sm font-extrabold text-stone-900 uppercase tracking-wide">
                                 Metode Bayar Instan
                             </h2>
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                Tunai (Cash)
-                            </span>
                         </div>
 
-                        {{-- Input Uang Diterima / Dibayar Pembeli --}}
-                        <div>
-                            <label for="kasir_uang_diterima" class="block text-xs font-bold text-stone-700 mb-1.5">
-                                Uang Diterima / Dibayar Pembeli
-                            </label>
-                            <div class="flex items-center bg-[#FAF6F0] border border-[#EAE0D0] rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-[#7B1113]/25 focus-within:border-[#7B1113] transition">
-                                <span class="text-sm font-extrabold text-stone-500 mr-2 shrink-0">Rp</span>
-                                <input
-                                    id="kasir_uang_diterima"
-                                    type="text"
-                                    inputmode="numeric"
-                                    :value="cashInputFormatted"
-                                    @input="handleCashInput($event.target.value)"
-                                    placeholder="0"
-                                    class="w-full min-h-[38px] bg-transparent border-0 text-base sm:text-lg font-black text-stone-900 placeholder:text-stone-400 focus:ring-0 px-0 text-right"
-                                />
-                            </div>
-                        </div>
-
-                        {{-- Nominal Cepat: Uang Pas + Maks 3 Pecahan --}}
-                        <div class="flex flex-wrap gap-2" x-show="activeOrder.items.length > 0 && activeOrder.total > 0">
+                        {{-- Pilihan Metode: Tunai (Cash) atau QRIS --}}
+                        <div class="grid grid-cols-2 gap-2.5">
                             <button
                                 type="button"
-                                @click="setCashAmount(activeOrder.total)"
-                                class="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95"
-                                :class="cashAmount === activeOrder.total
-                                    ? 'bg-[#7B1113] border-[#7B1113] text-white'
-                                    : 'bg-[#FAF6F0] border-[#EAE0D0] text-stone-800 hover:bg-[#F3ECE0]'"
+                                @click="paymentMethod = 'tunai'"
+                                :class="paymentMethod === 'tunai'
+                                    ? 'border-2 border-[#7B1113] bg-[#FDF8F6] text-[#7B1113] font-bold shadow-2xs'
+                                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 font-semibold'"
+                                class="min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-center gap-2 text-xs transition active:scale-98"
                             >
-                                Uang Pas
+                                <span class="w-2 h-2 rounded-full" :class="paymentMethod === 'tunai' ? 'bg-emerald-500' : 'bg-stone-300'"></span>
+                                <span>Tunai (Cash)</span>
                             </button>
 
-                            <template x-for="nominal in quickCashOptions" :key="'quick-' + nominal">
-                                <button
-                                    type="button"
-                                    @click="setCashAmount(nominal)"
-                                    class="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95"
-                                    :class="cashAmount === nominal
-                                        ? 'bg-[#7B1113] border-[#7B1113] text-white'
-                                        : 'bg-white border-stone-200 text-stone-700 hover:bg-[#FAF6F0]'"
-                                    x-text="formatShortNominal(nominal)"
-                                ></button>
-                            </template>
+                            <button
+                                type="button"
+                                @click="paymentMethod = 'qris'"
+                                :class="paymentMethod === 'qris'
+                                    ? 'border-2 border-[#7B1113] bg-[#FDF8F6] text-[#7B1113] font-bold shadow-2xs'
+                                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 font-semibold'"
+                                class="min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-center gap-2 text-xs transition active:scale-98"
+                            >
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                                </svg>
+                                <span>QRIS</span>
+                            </button>
                         </div>
 
-                        {{-- Kartu Uang Kembalian --}}
-                        <div
-                            class="p-3.5 rounded-xl border flex items-center justify-between gap-3"
-                            :class="activeOrder.items.length > 0 && cashAmount < activeOrder.total
-                                ? 'bg-rose-50 border-rose-200'
-                                : 'bg-[#FAF6F0] border-[#EAE0D0]'"
-                        >
+                        {{-- OPSI A: PEMBAYARAN TUNAI --}}
+                        <div x-show="paymentMethod === 'tunai'" class="space-y-3.5">
+                            {{-- Input Uang Diterima / Dibayar Pembeli --}}
                             <div>
-                                <div class="text-xs font-extrabold text-stone-800">Uang Kembalian</div>
-                                <div class="text-[11px] text-stone-500">Wajib diserahkan ke pelanggan</div>
+                                <label for="kasir_uang_diterima" class="block text-xs font-bold text-stone-700 mb-1.5">
+                                    Uang Diterima / Dibayar Pembeli
+                                </label>
+                                <div class="flex items-center bg-[#FAF6F0] border border-[#EAE0D0] rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-[#7B1113]/25 focus-within:border-[#7B1113] transition">
+                                    <span class="text-sm font-extrabold text-stone-500 mr-2 shrink-0">Rp</span>
+                                    <input
+                                        id="kasir_uang_diterima"
+                                        type="text"
+                                        inputmode="numeric"
+                                        :value="cashInputFormatted"
+                                        @input="handleCashInput($event.target.value)"
+                                        placeholder="0"
+                                        class="w-full min-h-[38px] bg-transparent border-0 text-base sm:text-lg font-black text-stone-900 placeholder:text-stone-400 focus:ring-0 px-0 text-right"
+                                    />
+                                </div>
                             </div>
-                            <div class="text-right shrink-0">
-                                <template x-if="activeOrder.items.length === 0">
-                                    <span class="text-sm font-extrabold text-stone-400">Rp 0</span>
+
+                            {{-- Nominal Cepat: Uang Pas + Maks 3 Pecahan --}}
+                            <div class="flex flex-wrap gap-2" x-show="activeOrder.items.length > 0 && activeOrder.total > 0">
+                                <button
+                                    type="button"
+                                    @click="setCashAmount(activeOrder.total)"
+                                    class="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95"
+                                    :class="cashAmount === activeOrder.total
+                                        ? 'bg-[#7B1113] border-[#7B1113] text-white'
+                                        : 'bg-[#FAF6F0] border-[#EAE0D0] text-stone-800 hover:bg-[#F3ECE0]'"
+                                >
+                                    Uang Pas
+                                </button>
+
+                                <template x-for="nominal in quickCashOptions" :key="'quick-' + nominal">
+                                    <button
+                                        type="button"
+                                        @click="setCashAmount(nominal)"
+                                        class="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95"
+                                        :class="cashAmount === nominal
+                                            ? 'bg-[#7B1113] border-[#7B1113] text-white'
+                                            : 'bg-white border-stone-200 text-stone-700 hover:bg-[#FAF6F0]'"
+                                        x-text="formatShortNominal(nominal)"
+                                    ></button>
                                 </template>
-                                <template x-if="activeOrder.items.length > 0 && cashAmount < activeOrder.total">
-                                    <span class="text-sm sm:text-base font-black text-rose-700" x-text="'Kurang ' + formatRupiah(shortfallAmount)"></span>
-                                </template>
-                                <template x-if="activeOrder.items.length > 0 && cashAmount >= activeOrder.total">
-                                    <span class="text-base sm:text-lg font-black text-emerald-700" x-text="formatRupiah(changeAmount)"></span>
-                                </template>
+                            </div>
+
+                            {{-- Kartu Uang Kembalian --}}
+                            <div
+                                class="p-3.5 rounded-xl border flex items-center justify-between gap-3"
+                                :class="activeOrder.items.length > 0 && cashAmount < activeOrder.total
+                                    ? 'bg-rose-50 border-rose-200'
+                                    : 'bg-[#FAF6F0] border-[#EAE0D0]'"
+                            >
+                                <div>
+                                    <div class="text-xs font-extrabold text-stone-800">Uang Kembalian</div>
+                                    <div class="text-[11px] text-stone-500">Wajib diserahkan ke pelanggan</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <template x-if="activeOrder.items.length === 0">
+                                        <span class="text-sm font-extrabold text-stone-400">Rp 0</span>
+                                    </template>
+                                    <template x-if="activeOrder.items.length > 0 && cashAmount < activeOrder.total">
+                                        <span class="text-sm sm:text-base font-black text-rose-700" x-text="'Kurang ' + formatRupiah(shortfallAmount)"></span>
+                                    </template>
+                                    <template x-if="activeOrder.items.length > 0 && cashAmount >= activeOrder.total">
+                                        <span class="text-base sm:text-lg font-black text-emerald-700" x-text="formatRupiah(changeAmount)"></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- OPSI B: PEMBAYARAN QRIS STATIS --}}
+                        <div x-show="paymentMethod === 'qris'" x-cloak class="space-y-3">
+                            <div class="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#EAE0D0] flex items-center gap-3.5">
+                                <button
+                                    type="button"
+                                    @click="qrisModalOpen = true"
+                                    class="w-20 h-24 rounded-xl bg-white border border-stone-200 p-1 shrink-0 overflow-hidden shadow-2xs hover:ring-2 hover:ring-[#7B1113]/40 transition cursor-pointer"
+                                    title="Klik untuk memperbesar QRIS"
+                                >
+                                    <img :src="qrisUrl" alt="QRIS Warung" class="w-full h-full object-contain">
+                                </button>
+                                <div class="space-y-1.5 min-w-0 flex-1">
+                                    <div class="text-xs font-extrabold text-stone-900">QRIS Statis Warung</div>
+                                    <p class="text-[11px] text-stone-600 leading-relaxed">
+                                        Pelanggan memindai QRIS dan memasukkan nominal <strong class="text-[#7B1113]" x-text="formatRupiah(activeOrder.total)"></strong> secara manual. Pastikan dana sudah masuk sebelum klik bayar.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        @click="qrisModalOpen = true"
+                                        class="inline-flex items-center gap-1 text-xs font-bold text-[#7B1113] hover:underline"
+                                    >
+                                        <span>Perbesar Gambar QRIS &rarr;</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </section>
@@ -628,12 +683,14 @@
                 recentPaidCount: initialState.recent_paid_count || 0,
                 categories: initialState.categories || [],
                 menus: initialState.menus || [],
+                qrisUrl: initialState.qris_url || '/images/qris/qris-default.jpg',
                 permissions: initialState.permissions || { can_apply_discount: false, can_void: false },
 
                 selectedCategoryId: null,
                 customerInput: '',
                 tableInput: '',
                 noteInput: '',
+                paymentMethod: 'tunai',
                 cashAmount: 0,
 
                 loadingCatalog: false,
@@ -644,6 +701,7 @@
 
                 pendingModalOpen: false,
                 paidModalOpen: false,
+                qrisModalOpen: false,
                 receiptModalOpen: false,
                 receiptOrder: null,
                 receiptIsCopy: false,
@@ -908,6 +966,8 @@
                     this.recentPaidCount = state.recent_paid_count || 0;
                     if (state.categories) this.categories = state.categories;
                     if (state.menus) this.menus = state.menus;
+                    if (state.qris_url) this.qrisUrl = state.qris_url;
+                    this.paymentMethod = 'tunai';
                     this.cashAmount = 0;
                     this.hydrateInputsFromActiveOrder();
                 },
@@ -1147,10 +1207,13 @@
                 },
 
                 get canProcessPayment() {
-                    return !this.busyAction
-                        && !this.paying
-                        && (this.activeOrder?.items?.length || 0) > 0
-                        && this.cashAmount >= (Number(this.activeOrder?.total) || 0);
+                    if (this.busyAction || this.paying || (this.activeOrder?.items?.length || 0) === 0) {
+                        return false;
+                    }
+                    if (this.paymentMethod === 'qris') {
+                        return true;
+                    }
+                    return this.cashAmount >= (Number(this.activeOrder?.total) || 0);
                 },
 
                 async processCashPayment() {
@@ -1162,6 +1225,10 @@
                     try {
                         await this.flushAllPendingEdits();
 
+                        const payload = this.paymentMethod === 'qris'
+                            ? { metode_bayar: 'qris' }
+                            : { metode_bayar: 'tunai', uang_diterima: this.cashAmount };
+
                         const res = await fetch(`/kasir/orders/${this.activeOrder.id_pos}/pay`, {
                             method: 'POST',
                             headers: {
@@ -1170,7 +1237,7 @@
                                 'X-Requested-With': 'XMLHttpRequest',
                                 'X-CSRF-TOKEN': this.csrfToken,
                             },
-                            body: JSON.stringify({ uang_diterima: this.cashAmount }),
+                            body: JSON.stringify(payload),
                         });
                         const data = await res.json().catch(() => ({}));
                         if (!res.ok) {

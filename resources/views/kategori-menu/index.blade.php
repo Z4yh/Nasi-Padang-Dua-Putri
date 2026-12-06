@@ -159,6 +159,54 @@
                 @endif
             </div>
 
+            @if (Auth::check() && Auth::user()->isSuperAdmin())
+                <!-- Pengaturan Gambar QRIS Kasir (Khusus Super Admin) -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" x-data="{ qrisPreview: @js($qrisUrl ?? asset('images/qris/qris-default.jpg')) }">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div class="space-y-2 max-w-xl">
+                            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold">
+                                Pengaturan Pembayaran Kasir
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-900">
+                                Gambar QRIS Statis Warung
+                            </h3>
+                            <p class="text-sm text-gray-600 leading-relaxed">
+                                Gambar QRIS ini akan ditampilkan pada layar <strong>Kasir</strong> saat metode bayar <strong>QRIS</strong> dipilih. Pelanggan memasukkan nominal manual saat memindai, dan kasir/pemilik memverifikasi pembayaran secara manual.
+                            </p>
+
+                            @error('qris_image')
+                                <p class="text-xs font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+
+                            <form method="POST" action="{{ route('master-data.qris.update') }}" enctype="multipart/form-data" class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                @csrf
+                                <input
+                                    type="file"
+                                    name="qris_image"
+                                    accept="image/*"
+                                    required
+                                    @change="const f = $event.target.files[0]; if (f) { const r = new FileReader(); r.onload = e => qrisPreview = e.target.result; r.readAsDataURL(f); }"
+                                    class="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100"
+                                >
+                                <button
+                                    type="submit"
+                                    class="px-5 py-2.5 bg-red-700 hover:bg-red-800 text-white text-xs sm:text-sm font-bold rounded-lg shadow-sm transition shrink-0 cursor-pointer"
+                                >
+                                    Simpan Gambar QRIS
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="shrink-0 flex flex-col items-center">
+                            <div class="w-40 h-52 rounded-xl border border-gray-200 bg-gray-50 overflow-hidden shadow-xs flex items-center justify-center p-1.5">
+                                <img :src="qrisPreview" alt="Preview QRIS Warung" class="w-full h-full object-contain rounded-lg">
+                            </div>
+                            <span class="text-[11px] text-gray-500 mt-1.5 font-medium">Preview QRIS Aktif</span>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
         </div>
     </div>
 </x-app-layout>

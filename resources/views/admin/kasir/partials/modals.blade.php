@@ -402,7 +402,7 @@
                                 <span class="text-stone-400 font-normal">&bull;</span>
                                 <span class="text-stone-600 font-semibold" x-text="order.tipe === 'makan_sini' ? ('Makan Sini' + (order.no_meja ? ' (Meja ' + order.no_meja + ')' : '')) : 'Bungkus'"></span>
                             </div>
-                            <div class="text-[11px] text-stone-500 mt-0.5" x-text="order.menu_count + ' Menu / ' + order.total_qty + ' Porsi • Tunai'"></div>
+                            <div class="text-[11px] text-stone-500 mt-0.5" x-text="order.menu_count + ' Menu / ' + order.total_qty + ' Porsi • ' + (order.metode_bayar === 'qris' ? 'QRIS' : 'Tunai')"></div>
                             <template x-if="order.status === 'void' && order.void_alasan">
                                 <div class="text-[11px] text-rose-700 font-semibold mt-1" x-text="'Alasan Void: ' + order.void_alasan"></div>
                             </template>
@@ -555,7 +555,11 @@
                 <div class="border-t border-dashed border-stone-400 my-2"></div>
 
                 <div class="flex justify-between">
-                    <span>Tunai (Diterima)</span>
+                    <span>Metode Bayar</span>
+                    <span class="font-bold" x-text="receiptOrder?.metode_bayar === 'qris' ? 'QRIS' : 'Tunai (Cash)'"></span>
+                </div>
+                <div class="flex justify-between">
+                    <span x-text="receiptOrder?.metode_bayar === 'qris' ? 'Dibayar via QRIS' : 'Tunai (Diterima)'"></span>
                     <span x-text="formatRupiah(receiptOrder?.uang_diterima || 0)"></span>
                 </div>
                 <div class="flex justify-between font-bold">
@@ -642,5 +646,53 @@
                 Konfirmasi Void
             </button>
         </div>
+    </div>
+</div>
+
+{{-- Modal Perbesar Gambar QRIS Statis --}}
+<div
+    x-show="qrisModalOpen"
+    x-cloak
+    @keydown.escape.window="qrisModalOpen = false"
+    class="fixed inset-0 z-[118] flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="QRIS Pembayaran Warung"
+>
+    <div x-show="qrisModalOpen" @click="qrisModalOpen = false" class="fixed inset-0 bg-stone-900/70 backdrop-blur-xs"></div>
+
+    <div x-show="qrisModalOpen" class="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-stone-200 p-5 space-y-4 z-10 text-center">
+        <div class="flex items-center justify-between">
+            <div class="text-left">
+                <h3 class="text-base font-extrabold text-[#7B1113]">Scan QRIS untuk Membayar</h3>
+                <p class="text-xs text-stone-500">
+                    Nominal tagihan: <strong class="text-stone-900" x-text="formatRupiah(activeOrder?.total || 0)"></strong>
+                </p>
+            </div>
+            <button
+                type="button"
+                @click="qrisModalOpen = false"
+                class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200"
+                aria-label="Tutup QRIS"
+            >
+                ✕
+            </button>
+        </div>
+
+        <div class="bg-[#FAF6F0] p-3 rounded-2xl border border-[#EAE0D0]">
+            <img :src="qrisUrl" alt="QRIS Pembayaran" class="w-full max-h-[60vh] object-contain mx-auto rounded-xl">
+        </div>
+
+        <p class="text-[11px] text-stone-500 leading-relaxed">
+            Pelanggan memasukkan nominal secara manual. Setelah pembayaran masuk, tutup jendela ini lalu tekan <strong>PROSES BAYAR &amp; CETAK STRUK</strong>.
+        </p>
+
+        <button
+            type="button"
+            @click="qrisModalOpen = false"
+            class="w-full min-h-[44px] py-2.5 px-4 bg-[#7B1113] hover:bg-[#630E10] text-white text-xs font-bold rounded-xl transition"
+        >
+            Tutup
+        </button>
     </div>
 </div>

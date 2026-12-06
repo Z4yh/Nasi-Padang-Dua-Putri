@@ -38,9 +38,11 @@ class PosOrder extends Model
     ];
 
     public const METODE_TUNAI = 'tunai';
+    public const METODE_QRIS = 'qris';
 
     public const METODES = [
         self::METODE_TUNAI,
+        self::METODE_QRIS,
     ];
 
     public const DEFAULT_TERMINAL = 'POS #01';

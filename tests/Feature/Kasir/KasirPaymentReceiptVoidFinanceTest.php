@@ -12,6 +12,8 @@ use App\Services\Keuangan\CashFlowPeriodHelper;
 use App\Services\Keuangan\CashFlowService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class KasirPaymentReceiptVoidFinanceTest extends TestCase
@@ -240,5 +242,49 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
         $posEntryIds = $cashFlowEntries->pluck('id')->all();
         $this->assertContains('pos-order:' . $lunas->id_pos, $posEntryIds);
         $this->assertNotContains('pos-order:' . $paidThenVoid->id_pos, $posEntryIds);
+    }
+
+    public function test_qris_static_payment_and_super_admin_qris_upload(): void
+    {
+        Storage::fake('public');
+
+        // 1. Penjual tidak boleh upload QRIS di Master Data (403)
+        $fakeImage = UploadedFile::fake()->image('qris-baru.png', 300, 300);
+        $this->actingAs($this->penjual)
+            ->post(route('master-data.qris.update'), ['qris_image' => $fakeImage])
+            ->assertStatus(403);
+
+        // 2. Super Admin berhasil upload gambar QRIS baru
+        $this->actingAs($this->superAdmin)
+            ->post(route('master-data.qris.update'), ['qris_image' => $fakeImage])
+            ->assertRedirect(route('kategori-menu.index'));
+
+        // 3. Kasir bayar menggunakan QRIS statis tanpa input uang diterima
+        $draft = $this->service->createDraft($this->penjual);
+        $this->service->syncItems($draft, [
+            ['id_menu' => $this->rendang->id_menu, 'qty' => 2], // 50.000
+        ]);
+
+        $resPay = $this->actingAs($this->penjual)
+            ->postJson(route('kasir.orders.pay', $draft->id_pos), [
+                'metode_bayar' => 'qris',
+            ]);
+
+        $resPay->assertOk()
+            ->assertJsonPath('paid_order.status', PosOrder::STATUS_LUNAS)
+            ->assertJsonPath('paid_order.metode_bayar', 'qris')
+            ->assertJsonPath('paid_order.uang_diterima', 50000)
+            ->assertJsonPath('paid_order.kembalian', 0);
+
+        // 4. Struk menampilkan QRIS
+        $this->actingAs($this->penjual)
+            ->get(route('kasir.orders.receipt', ['posOrder' => $draft->id_pos, 'copy' => 0]))
+            ->assertOk()
+            ->assertSee('QRIS');
+
+        // 5. Keuangan membaca sebagai method = qris
+        $range = CashFlowPeriodHelper::getPeriodRange('day', Carbon::now(CashFlowPeriodHelper::TIMEZONE));
+        $entries = (new PosFinanceAdapter())->getPaidEntries($range['start'], $range['end']);
+        $this->assertSame('qris', $entries->firstWhere('ref_id', $draft->id_pos)['method']);
     }
 }
