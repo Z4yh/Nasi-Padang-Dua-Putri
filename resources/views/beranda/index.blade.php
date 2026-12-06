@@ -78,9 +78,12 @@
             <!-- Part 1: Hero, Banner Foto Warung, Pesan Online, & Menu Favorit -->
             @include('beranda.partials.hero-dan-menu')
 
-            <!-- Part 2: Jam Buka, Layanan, & Lokasi Sukatani Bekasi -->
-            @include('beranda.partials.jam-dan-lokasi')
+            <!-- Part 2: Jam Buka, Layanan, Kontak & Katering, serta Lokasi -->
+            @include('beranda.partials.info-dan-lokasi')
 
         </div>
+
+        <!-- Footer Beranda -->
+        @include('beranda.partials.footer')
     @endif
 </x-app-layout>
