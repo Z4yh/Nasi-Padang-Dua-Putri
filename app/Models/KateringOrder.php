@@ -50,6 +50,7 @@ class KateringOrder extends Model
             'siap_kirim'  => 'Siap Kirim',
             'selesai'     => 'Selesai',
             'dibatalkan'  => 'Dibatalkan',
+            'diarsipkan'  => 'Diarsipkan',
         ];
     }
 

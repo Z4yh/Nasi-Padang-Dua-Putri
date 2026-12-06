@@ -135,7 +135,7 @@
 
             {{-- Tabs Filter & Bar Status --}}
             <div class="bg-white rounded-xl p-2.5 border border-stone-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <a href="{{ route('katering.index', ['tab' => 'semua']) }}"
                        class="flex-1 sm:flex-none py-2 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition {{ $tab === 'semua' ? 'bg-[#8B1E1E] text-white shadow-xs' : 'text-stone-600 hover:bg-stone-100' }}">
                         <span>Semua</span>
@@ -157,6 +157,14 @@
                         <span>Selesai</span>
                         <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $tab === 'selesai' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800' }}">
                             {{ $counts['selesai'] }}
+                        </span>
+                    </a>
+
+                    <a href="{{ route('katering.index', ['tab' => 'arsip']) }}"
+                       class="flex-1 sm:flex-none py-2 px-4 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition {{ $tab === 'arsip' ? 'bg-[#8B1E1E] text-white shadow-xs' : 'text-stone-600 hover:bg-stone-100' }}">
+                        <span>Arsip</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $tab === 'arsip' ? 'bg-white/20 text-white' : 'bg-stone-200 text-stone-700' }}">
+                            {{ $counts['arsip'] ?? 0 }}
                         </span>
                     </a>
                 </div>
@@ -194,6 +202,7 @@
                             'siap_kirim' => 'border-blue-300',
                             'selesai' => 'border-emerald-300',
                             'dibatalkan' => 'border-red-300',
+                            'diarsipkan' => 'border-stone-300',
                             default => 'border-stone-200',
                         };
 
@@ -203,6 +212,7 @@
                             'siap_kirim' => 'text-blue-600',
                             'selesai' => 'text-stone-500',
                             'dibatalkan' => 'text-red-600',
+                            'diarsipkan' => 'text-stone-500',
                             default => 'text-stone-600',
                         };
 
@@ -212,6 +222,7 @@
                             'siap_kirim' => ['SIAP KIRIM', 'bg-blue-100 text-blue-700 border-blue-200'],
                             'selesai' => ['✓ SELESAI & TUNTAS', 'bg-emerald-100 text-emerald-800 border-emerald-200'],
                             'dibatalkan' => ['DIBATALKAN', 'bg-red-100 text-red-700 border-red-200'],
+                            'diarsipkan' => ['DIARSIPKAN', 'bg-stone-100 text-stone-700 border-stone-300'],
                             default => [strtoupper(str_replace('_', ' ', $order->status_pesanan)), 'bg-stone-100 text-stone-700 border-stone-200'],
                         };
                     @endphp
@@ -237,9 +248,9 @@
                                 <div class="text-xs text-stone-500 mt-0.5">
                                     Jumlah: <strong class="text-stone-700">{{ $order->total_boks_pesan }} Boks</strong>
                                     @if ($order->total_boks_bonus > 0)
-                                        (+ {{ $order->total_boks_bonus }} {{ $order->status_pesanan === 'selesai' ? 'Bonus' : 'Boks Bonus' }})
+                                        (+ {{ $order->total_boks_bonus }} {{ in_array($order->status_pesanan, ['selesai', 'diarsipkan']) ? 'Bonus' : 'Boks Bonus' }})
                                     @endif
-                                    @if ($order->status_pesanan === 'selesai')
+                                    @if (in_array($order->status_pesanan, ['selesai', 'diarsipkan']))
                                         &rarr; <strong class="text-stone-800">Total Masak: {{ $totalMasak }} Boks</strong>
                                     @endif
                                 </div>
@@ -254,7 +265,7 @@
                             </div>
 
                             {{-- Box Catatan / Status Arsip Dapur --}}
-                            @if ($order->status_pesanan === 'selesai')
+                            @if (in_array($order->status_pesanan, ['selesai', 'diarsipkan']))
                                 <div class="rounded-xl bg-stone-50 border border-stone-200 p-3 mb-3 text-xs">
                                     <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-stone-500 mb-1">
                                         <span>Status Arsip Dapur</span>
@@ -284,7 +295,7 @@
                             @endif
 
                             {{-- Rincian Pembayaran --}}
-                            @if ($statusBayar === 'lunas' && $order->status_pesanan === 'selesai')
+                            @if ($statusBayar === 'lunas' && in_array($order->status_pesanan, ['selesai', 'diarsipkan']))
                                 <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 mb-4 flex items-center justify-between text-xs">
                                     <span class="font-bold text-emerald-800">Pelunasan<br>Selesai</span>
                                     <span class="text-stone-500 font-semibold">({{ strtoupper($order->metode_bayar ?? 'COD') }})</span>
@@ -335,12 +346,39 @@
                                        class="py-2 px-3 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold text-center transition">
                                         Lihat Nota
                                     </a>
-                                    <form action="{{ route('katering.archive', $order) }}" method="POST" onsubmit="return confirm('Arsipkan pesanan {{ $order->nomor_pesanan }}?')">
+                                    @if ($statusBayar === 'lunas')
+                                        <form action="{{ route('katering.archive', $order) }}" method="POST" onsubmit="return confirm('Arsipkan pesanan {{ $order->nomor_pesanan }}?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit"
+                                                class="w-full py-2 px-3 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold transition">
+                                                Arsipkan
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form action="{{ route('katering.payment', $order) }}" method="POST" onsubmit="return confirm('Tandai tagihan {{ $order->nomor_pesanan }} sudah LUNAS?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="action" value="lunas">
+                                            <button type="submit"
+                                                class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+                                                Tandai Lunas
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @elseif ($order->status_pesanan === 'diarsipkan')
+                                <div class="grid grid-cols-2 gap-2">
+                                    <a href="{{ route('katering.nota', $order) }}"
+                                       class="py-2 px-3 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold text-center transition">
+                                        Lihat Nota
+                                    </a>
+                                    <form action="{{ route('katering.restore', $order) }}" method="POST" onsubmit="return confirm('Kembalikan pesanan {{ $order->nomor_pesanan }} ke daftar utama?')">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit"
-                                            class="w-full py-2 px-3 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold transition">
-                                            Arsipkan
+                                            class="w-full py-2 px-3 rounded-lg bg-[#8B1E1E] hover:bg-[#701616] text-white text-xs font-bold transition">
+                                            Kembalikan
                                         </button>
                                     </form>
                                 </div>
@@ -409,8 +447,12 @@
                         <svg class="w-12 h-12 mx-auto text-stone-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                         </svg>
-                        <p class="text-base font-bold text-stone-700">Belum ada pesanan katering pada tab ini.</p>
-                        <p class="text-xs text-stone-500 mt-1">Klik tombol "+ Catat Pesanan Katering" di atas untuk menambahkan jadwal pesanan baru.</p>
+                        <p class="text-base font-bold text-stone-700">
+                            {{ $tab === 'arsip' ? 'Belum ada pesanan katering yang diarsipkan.' : 'Belum ada pesanan katering pada tab ini.' }}
+                        </p>
+                        <p class="text-xs text-stone-500 mt-1">
+                            {{ $tab === 'arsip' ? 'Pesanan yang telah selesai dan lunas dapat diarsipkan dari tab Semua atau Selesai.' : 'Klik tombol "+ Catat Pesanan Katering" di atas untuk menambahkan jadwal pesanan baru.' }}
+                        </p>
                     </div>
                 @endforelse
             </div>

@@ -113,6 +113,8 @@ class CashFlowService
                 'occurred_at' => $item['occurred_at']->toIso8601String(),
                 'ref_id' => $item['ref_id'],
                 'editable' => (bool) $item['editable'],
+                'note' => $item['note'] ?? null,
+                'fund_source' => $item['fund_source'] ?? null,
             ];
         })->values()->all();
 
@@ -191,7 +193,7 @@ class CashFlowService
 
             // 1. Catat entri DP jika ada nominal_dp dan waktu created_at dalam rentang [start, end)
             if ($nominalDp > 0 && $createdAt >= $start && $createdAt < $end) {
-                $isFullAtDp = ($order->status_pesanan === 'selesai' && $sisaTagihan === 0 && $nominalDp >= $totalTagihan);
+                $isFullAtDp = (in_array($order->status_pesanan, ['selesai', 'diarsipkan'], true) && $sisaTagihan === 0 && $nominalDp >= $totalTagihan);
                 $statusPercent = $totalTagihan > 0 ? (int) round(($nominalDp / $totalTagihan) * 100) : 100;
                 $statusTag = $isFullAtDp ? 'Lunas' : "DP {$statusPercent}%";
 
@@ -210,8 +212,8 @@ class CashFlowService
                 ]);
             }
 
-            // 2. Catat entri Pelunasan jika pesanan berstatus 'selesai' dan waktu penyelesaian dalam rentang [start, end)
-            if ($order->status_pesanan === 'selesai' && $updatedAt >= $start && $updatedAt < $end) {
+            // 2. Catat entri Pelunasan jika pesanan berstatus 'selesai' atau 'diarsipkan' dan waktu penyelesaian dalam rentang [start, end)
+            if (in_array($order->status_pesanan, ['selesai', 'diarsipkan'], true) && $updatedAt >= $start && $updatedAt < $end) {
                 if ($nominalDp <= 0 && $totalTagihan > 0) {
                     // Pembayaran lunas sekaligus saat selesai tanpa DP awal
                     $entries->push([
@@ -281,7 +283,7 @@ class CashFlowService
 
             // 1. DP
             if ($nominalDp > 0 && $createdAt >= $start && $createdAt < $end) {
-                $isFull = ($order->status_pesanan === 'selesai' && $sisaTagihan === 0 && $nominalDp >= $totalTagihan);
+                $isFull = (in_array($order->status_pesanan, ['selesai', 'diarsipkan'], true) && $sisaTagihan === 0 && $nominalDp >= $totalTagihan);
                 $dpPct = $totalTagihan > 0 ? (int) round(($nominalDp / $totalTagihan) * 100) : 100;
 
                 $item = [
@@ -298,8 +300,8 @@ class CashFlowService
                 $total += $nominalDp;
             }
 
-            // 2. Selesai (Lunas / Pelunasan)
-            if ($order->status_pesanan === 'selesai' && $updatedAt >= $start && $updatedAt < $end) {
+            // 2. Selesai / Diarsipkan (Lunas / Pelunasan)
+            if (in_array($order->status_pesanan, ['selesai', 'diarsipkan'], true) && $updatedAt >= $start && $updatedAt < $end) {
                 if ($nominalDp <= 0 && $totalTagihan > 0) {
                     $items[] = [
                         'code' => $order->nomor_pesanan,
@@ -355,6 +357,8 @@ class CashFlowService
                 'occurred_at' => Carbon::parse($exp->occurred_at)->setTimezone(CashFlowPeriodHelper::TIMEZONE),
                 'ref_id' => $exp->id,
                 'editable' => true,
+                'note' => $exp->note,
+                'fund_source' => $exp->fund_source,
             ];
         });
     }

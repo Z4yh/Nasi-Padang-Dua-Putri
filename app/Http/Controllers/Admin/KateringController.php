@@ -98,6 +98,7 @@ class KateringController extends Controller
             $orders = match ($tab) {
                 'terdekat' => $allOrders->where('status_pesanan', '!=', 'selesai')->values(),
                 'selesai' => $allOrders->where('status_pesanan', 'selesai')->values(),
+                'arsip' => collect(),
                 default => $allOrders,
             };
 
@@ -108,6 +109,7 @@ class KateringController extends Controller
                     'semua' => $allOrders->count(),
                     'terdekat' => $allOrders->where('status_pesanan', '!=', 'selesai')->count(),
                     'selesai' => $allOrders->where('status_pesanan', 'selesai')->count(),
+                    'arsip' => 0,
                 ],
                 'todayOrderCount' => 3,
                 'todayBoxCount' => 210,
@@ -131,16 +133,24 @@ class KateringController extends Controller
             'semua' => KateringOrder::where('status_pesanan', '!=', 'diarsipkan')->count(),
             'terdekat' => KateringOrder::whereNotIn('status_pesanan', ['selesai', 'diarsipkan'])->count(),
             'selesai' => KateringOrder::where('status_pesanan', 'selesai')->count(),
+            'arsip' => KateringOrder::where('status_pesanan', 'diarsipkan')->count(),
         ];
 
-        $query = KateringOrder::query()->where('status_pesanan', '!=', 'diarsipkan');
-
-        if ($tab === 'terdekat') {
-            $query->where('status_pesanan', '!=', 'selesai')->orderBy('tanggal_kirim')->orderBy('jam_kirim');
-        } elseif ($tab === 'selesai') {
-            $query->where('status_pesanan', 'selesai')->orderByDesc('tanggal_kirim');
+        if ($tab === 'arsip') {
+            $query = KateringOrder::query()
+                ->where('status_pesanan', 'diarsipkan')
+                ->orderByDesc('tanggal_kirim')
+                ->orderByDesc('updated_at');
         } else {
-            $query->orderByRaw("CASE WHEN status_pesanan = 'selesai' THEN 1 ELSE 0 END ASC")->orderBy('tanggal_kirim');
+            $query = KateringOrder::query()->where('status_pesanan', '!=', 'diarsipkan');
+
+            if ($tab === 'terdekat') {
+                $query->where('status_pesanan', '!=', 'selesai')->orderBy('tanggal_kirim')->orderBy('jam_kirim');
+            } elseif ($tab === 'selesai') {
+                $query->where('status_pesanan', 'selesai')->orderByDesc('tanggal_kirim');
+            } else {
+                $query->orderByRaw("CASE WHEN status_pesanan = 'selesai' THEN 1 ELSE 0 END ASC")->orderBy('tanggal_kirim');
+            }
         }
 
         $orders = $query->get();
@@ -405,11 +415,38 @@ class KateringController extends Controller
 
     public function archive(KateringOrder $kateringOrder): RedirectResponse
     {
+        if ($kateringOrder->status_pesanan === 'diarsipkan') {
+            return back()->with('error', "Pesanan {$kateringOrder->nomor_pesanan} sudah berada di dalam arsip.");
+        }
+
+        if ($kateringOrder->status_pesanan !== 'selesai') {
+            return back()->with('error', "Pesanan {$kateringOrder->nomor_pesanan} tidak dapat diarsipkan karena belum berstatus Selesai.");
+        }
+
+        if ((float) $kateringOrder->sisa_tagihan > 0) {
+            return back()->with('error', "Pesanan {$kateringOrder->nomor_pesanan} belum lunas (sisa tagihan Rp " . number_format((float) $kateringOrder->sisa_tagihan, 0, ',', '.') . ") sehingga tidak dapat diarsipkan.");
+        }
+
+        $kateringOrder->timestamps = false;
         $kateringOrder->update([
             'status_pesanan' => 'diarsipkan',
         ]);
 
         return back()->with('success', "Pesanan {$kateringOrder->nomor_pesanan} dipindahkan ke arsip.");
+    }
+
+    public function restore(KateringOrder $kateringOrder): RedirectResponse
+    {
+        if ($kateringOrder->status_pesanan !== 'diarsipkan') {
+            return back()->with('error', "Pesanan {$kateringOrder->nomor_pesanan} tidak berada di dalam arsip.");
+        }
+
+        $kateringOrder->timestamps = false;
+        $kateringOrder->update([
+            'status_pesanan' => 'selesai',
+        ]);
+
+        return back()->with('success', "Pesanan {$kateringOrder->nomor_pesanan} berhasil dikembalikan ke daftar utama.");
     }
 
     public function nota(KateringOrder $kateringOrder): View
