@@ -44,12 +44,7 @@ Route::middleware(['auth', 'role:penjual,super_admin'])->group(function () {
     Route::patch('menu/{menu}/toggle-status', [MenuController::class, 'toggleStatus'])->name('menu.toggle-status');
     Route::resource('menu', MenuController::class)->except(['index', 'show']);
 
-    // Modul Operasional Penjual & Admin (Katering dikelola via routes/katering.php)
-
-
-    Route::get('/kasir', function () {
-        return view('dashboard', ['title' => 'Sistem Kasir & Transaksi']);
-    })->name('kasir.index');
+    // Modul Operasional Penjual & Admin (Katering dikelola via routes/katering.php, Kasir via routes/kasir.php)
 
     Route::get('/keuangan', [\App\Http\Controllers\KeuanganController::class, 'index'])->name('keuangan.index');
 });
@@ -78,6 +73,7 @@ Route::middleware(['auth', 'role:super_admin'])->group(function () {
 });
 
 require __DIR__.'/katering.php';
+require __DIR__.'/kasir.php';
 require __DIR__.'/riwayat.php';
 require __DIR__.'/finance.php';
 require __DIR__.'/auth.php';
