@@ -46,6 +46,14 @@ class Menu extends Model
     }
 
     /**
+     * Relasi ke Item Order POS Kasir.
+     */
+    public function posOrderItems(): HasMany
+    {
+        return $this->hasMany(PosOrderItem::class, 'id_menu', 'id_menu');
+    }
+
+    /**
      * Relasi ke Detail Katering.
      */
     public function kateringDetails(): HasMany
