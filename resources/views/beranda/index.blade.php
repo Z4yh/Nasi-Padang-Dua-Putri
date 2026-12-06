@@ -1,7 +1,7 @@
 <x-app-layout>
     @if (Auth::user()->role === 'pelanggan')
         {{-- ==================================================================== --}}
-        {{-- TAMPILAN DASHBOARD PELANGGAN (Sesuai aslinya, tidak diubah)            --}}
+        {{-- TAMPILAN DASHBOARD PELANGGAN                                          --}}
         {{-- ==================================================================== --}}
         <x-slot name="header">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
@@ -54,7 +54,7 @@
                         Kerangka tampilan telah disiapkan. Logika dan alur data pada halaman ini akan dikerjakan oleh rekan tim yang bertugas.
                     </p>
 
-                    {{-- ISI HALAMAN: logika dikerjakan teman --}}
+                    {{-- ISI HALAMAN:  --}}
                     <div class="mt-6">
                         <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 px-5 py-2 bg-[#7B1113] hover:bg-[#600D0F] text-white text-xs font-bold rounded-xl shadow-xs transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -73,14 +73,17 @@
         {{-- ==================================================================== --}}
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
-            {{-- RUANG KOSONG: Blok Ringkasan Hari Ini (Dikerjakan di sesi lain) --}}
+            {{-- RUANG KOSONG: Blok Ringkasan Hari Ini  --}}
 
             <!-- Part 1: Hero, Banner Foto Warung, Pesan Online, & Menu Favorit -->
             @include('beranda.partials.hero-dan-menu')
 
-            <!-- Part 2: Jam Buka, Layanan, & Lokasi Sukatani Bekasi -->
-            @include('beranda.partials.jam-dan-lokasi')
+            <!-- Part 2: Jam Buka, Layanan, Kontak & Katering, serta Lokasi -->
+            @include('beranda.partials.info-dan-lokasi')
 
         </div>
+
+        <!-- Footer Beranda -->
+        @include('beranda.partials.footer')
     @endif
 </x-app-layout>

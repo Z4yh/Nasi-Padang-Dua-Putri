@@ -68,9 +68,21 @@ class MenuController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $kategoriList = KategoriMenu::orderBy('urutan')->get();
+        $kategoriList = KategoriMenu::withCount('menus')->orderBy('urutan')->get();
+        $totalMenu = Menu::count();
+        $totalTersedia = Menu::where('status_stok', 'tersedia')->count();
+        $totalHabis = Menu::where('status_stok', '!=', 'tersedia')->count();
 
-        return view('menu.public', compact('menuList', 'kategoriList', 'search', 'kategoriId', 'statusStok'));
+        return view('menu.public', compact(
+            'menuList',
+            'kategoriList',
+            'search',
+            'kategoriId',
+            'statusStok',
+            'totalMenu',
+            'totalTersedia',
+            'totalHabis'
+        ));
     }
 
     /**

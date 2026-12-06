@@ -57,14 +57,12 @@ class RegisteredUserController extends Controller
             'email' => $email,
             'password' => Hash::make($validated['password']),
             'role' => 'penjual', // Mendaftar sebagai akun pengelola/penjual
-            'status_aktif' => 1,
+            'status_aktif' => 0, // Menunggu persetujuan (ACC) Super Admin
         ]);
 
         event(new Registered($user));
 
-        Auth::login($user);
-
-        return redirect(route('dashboard', absolute: false))
-            ->with('success', 'Pendaftaran berhasil! Selamat datang, ' . $user->nama_lengkap . '.');
+        return redirect(route('login', absolute: false))
+            ->with('status', 'Pendaftaran berhasil! Akun "' . $user->nama_lengkap . '" sedang menunggu persetujuan (ACC) Super Admin sebelum dapat digunakan untuk masuk.');
     }
 }

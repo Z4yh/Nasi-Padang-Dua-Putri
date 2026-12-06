@@ -1,3 +1,25 @@
+@php
+    $cmsBeranda = \App\Models\CmsBeranda::first();
+    $heroTitle = $cmsBeranda?->hero_title ?: 'Citarasa Minang Autentik & Legendaris';
+    $heroSubtitle = $cmsBeranda?->hero_subtitle ?: 'Menghadirkan kelezatan rempah asli Minangkabau turun-temurun dari ranah Bukittinggi, dimasak perlahan dengan kehangatan cinta tradisi langsung ke meja Anda.';
+    $fotoWarungUrl = $cmsBeranda?->foto_warung_url;
+
+    $showGoFood = $cmsBeranda ? (bool) $cmsBeranda->gofood_aktif : true;
+    $showGrabFood = $cmsBeranda ? (bool) $cmsBeranda->grabfood_aktif : true;
+    $showShopeeFood = $cmsBeranda ? (bool) $cmsBeranda->shopeefood_aktif : false;
+
+    $goFoodUrl = $cmsBeranda?->gofood_url ?: 'https://gofood.co.id';
+    $grabFoodUrl = $cmsBeranda?->grabfood_url ?: 'https://food.grab.com';
+    $shopeeFoodUrl = $cmsBeranda?->shopeefood_url ?: 'https://shopee.co.id/shopeefood';
+
+    $activeOjolCount = ($showGoFood ? 1 : 0) + ($showGrabFood ? 1 : 0) + ($showShopeeFood ? 1 : 0);
+    $ojolGridClass = match ($activeOjolCount) {
+        1 => 'grid-cols-1',
+        2 => 'grid-cols-1 sm:grid-cols-2',
+        default => 'grid-cols-1 sm:grid-cols-3',
+    };
+@endphp
+
 <!-- ================================================================ -->
 <!-- 1. HERO & BANNER RUMAH MAKAN (DESKTOP: GRID 2 KOLOM / HP: STACK) -->
 <!-- ================================================================ -->
@@ -13,8 +35,9 @@
         <!-- Badges: 100% Halal & Sejak 2009 -->
         <div class="flex items-center justify-center lg:justify-start gap-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#F8EBEB] text-[#7B1113] border border-[#F0D5D5] shadow-2xs">
-                <svg class="w-3.5 h-3.5 text-[#7B1113]" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                <svg class="w-4 h-4 text-[#7B1113] shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6" />
+                    <text x="12" y="13" text-anchor="middle" dominant-baseline="central" fill="currentColor" font-size="8.5" font-weight="700" font-family="sans-serif">حلال</text>
                 </svg>
                 100% Halal
             </span>
@@ -28,25 +51,20 @@
 
         <!-- Judul Utama Serif -->
         <h1 class="font-brand-serif font-black text-2xl sm:text-3xl lg:text-4xl text-[#7B1113] tracking-wide leading-tight">
-            Citarasa Minang<br class="hidden sm:inline"> Autentik & Legendaris
+            {{ $heroTitle }}
         </h1>
 
         <!-- Deskripsi Pengantar -->
         <p class="text-xs sm:text-sm text-stone-600 leading-relaxed max-w-xl font-brand-sub">
-            Menghadirkan kelezatan rempah asli Minangkabau turun-temurun dari ranah Bukittinggi, dimasak perlahan dengan kehangatan cinta tradisi langsung ke meja Anda.
+            {{ $heroSubtitle }}
         </p>
     </div>
 
     <!-- Kolom Foto Banner Rumah Makan -->
     <div class="lg:col-span-6">
-        @php
-            $fotoWarungPublic = 'images/beranda/warung.jpg';
-            $adaFotoWarung = file_exists(public_path($fotoWarungPublic));
-        @endphp
-
         <div class="rounded-2xl sm:rounded-3xl overflow-hidden shadow-sm border border-[#EAE3D9] bg-[#F5EFE6] relative">
-            @if ($adaFotoWarung)
-                <img src="{{ asset($fotoWarungPublic) }}" alt="Rumah Makan Tiga Putri" class="w-full h-56 sm:h-72 lg:h-80 object-cover" />
+            @if ($fotoWarungUrl)
+                <img src="{{ $fotoWarungUrl }}" alt="Rumah Makan Tiga Putri" class="w-full h-56 sm:h-72 lg:h-80 object-cover" />
             @else
                 {{-- Placeholder polos kotak krem dengan ikon (tanpa link internet) --}}
                 <div class="w-full h-56 sm:h-72 lg:h-80 flex flex-col items-center justify-center p-6 text-center text-stone-500 bg-gradient-to-b from-[#F7F2EB] to-[#EFE7DC]">
@@ -78,67 +96,75 @@
 <!-- ================================================================ -->
 <!-- 2. PESAN ONLINE LANGSUNG                                         -->
 <!-- ================================================================ -->
+@if ($activeOjolCount > 0)
 <div class="space-y-3">
     <div class="flex items-center gap-2">
         <svg class="w-4 h-4 text-[#7B1113]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
         </svg>
         <h2 class="font-bold text-sm sm:text-base text-stone-800">
-            Pesan Online Langsung
+            Pesan Online 
         </h2>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+    <div class="grid {{ $ojolGridClass }} gap-3 sm:gap-4">
+        @if ($showGoFood)
         <!-- GoFood -->
-        <a href="https://gofood.co.id" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-[#FAF7F2] p-4 rounded-2xl border border-[#EAE3D9] flex items-center sm:flex-col sm:justify-center text-left sm:text-center gap-3 sm:gap-2 transition shadow-2xs group">
-            <div class="w-11 h-11 rounded-full bg-red-50 text-red-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
+        <a href="{{ $goFoodUrl }}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-[#FAF7F2] p-4 sm:py-5 rounded-2xl border border-[#EAE3D9] flex items-center sm:justify-center text-left sm:text-center gap-3 transition shadow-2xs group">
+            <div class="w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                <img src="{{ asset('images/logo/gofood.png') }}" alt="Logo GoFood" class="w-full h-full object-contain">
             </div>
-            <div>
+            <div class="sm:hidden">
                 <span class="text-sm font-bold text-stone-800 block">GoFood</span>
-                <span class="text-[11px] text-stone-500 sm:hidden">Pesan antar cepat via Gojek</span>
+                <span class="text-[11px] text-stone-500">Pesan antar cepat via Gojek</span>
             </div>
         </a>
+        @endif
 
+        @if ($showGrabFood)
         <!-- GrabFood -->
-        <a href="https://food.grab.com" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-[#FAF7F2] p-4 rounded-2xl border border-[#EAE3D9] flex items-center sm:flex-col sm:justify-center text-left sm:text-center gap-3 sm:gap-2 transition shadow-2xs group">
-            <div class="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
+        <a href="{{ $grabFoodUrl }}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-[#FAF7F2] p-4 sm:py-5 rounded-2xl border border-[#EAE3D9] flex items-center sm:justify-center text-left sm:text-center gap-3 transition shadow-2xs group">
+            <div class="w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                <img src="{{ asset('images/logo/grabfood.png') }}" alt="Logo GrabFood" class="w-full h-full object-contain">
             </div>
-            <div>
+            <div class="sm:hidden">
                 <span class="text-sm font-bold text-stone-800 block">GrabFood</span>
-                <span class="text-[11px] text-stone-500 sm:hidden">Pesan antar lezat via Grab</span>
+                <span class="text-[11px] text-stone-500">Pesan antar lezat via Grab</span>
             </div>
         </a>
+        @endif
 
+        @if ($showShopeeFood)
         <!-- ShopeeFood -->
-        <a href="https://shopee.co.id/shopeefood" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-[#FAF7F2] p-4 rounded-2xl border border-[#EAE3D9] flex items-center sm:flex-col sm:justify-center text-left sm:text-center gap-3 sm:gap-2 transition shadow-2xs group">
-            <div class="w-11 h-11 rounded-full bg-amber-50 text-orange-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
+        <a href="{{ $shopeeFoodUrl }}" target="_blank" rel="noopener noreferrer" class="bg-white hover:bg-[#FAF7F2] p-4 sm:py-5 rounded-2xl border border-[#EAE3D9] flex items-center sm:justify-center text-left sm:text-center gap-3 transition shadow-2xs group">
+            <div class="w-12 h-12 sm:w-28 sm:h-16 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                <img src="{{ asset('images/logo/Shopee-Food-Logo.png') }}" alt="Logo ShopeeFood" class="w-full h-full object-contain">
             </div>
-            <div>
+            <div class="sm:hidden">
                 <span class="text-sm font-bold text-stone-800 block">ShopeeFood</span>
-                <span class="text-[11px] text-stone-500 sm:hidden">Promo & diskon ShopeeFood</span>
+                <span class="text-[11px] text-stone-500">Promo &amp; diskon ShopeeFood</span>
             </div>
         </a>
+        @endif
     </div>
 </div>
+@endif
 
 <!-- ================================================================ -->
 <!-- 3. MENU FAVORIT                                                  -->
 <!-- ================================================================ -->
 @php
-    // Ambil menu aktif dari database; data fallback hanya dipakai jika tabel menu kosong
-    $menusFromDb = \App\Models\Menu::where('status_stok', 'tersedia')
-        ->orderBy('id_menu')
-        ->take(5)
-        ->get();
+    // Ambil menu favorit dari kurasi CMS jika ada; jika belum dikurasi, ambil 5 menu tersedia
+    $cmsFavoritIds = \App\Models\CmsMenuFavorit::orderBy('urutan_tampil')->pluck('id_menu');
+    if ($cmsFavoritIds->isNotEmpty()) {
+        $menusMap = \App\Models\Menu::whereIn('id_menu', $cmsFavoritIds)->get()->keyBy('id_menu');
+        $menusFromDb = $cmsFavoritIds->map(fn ($id) => $menusMap->get($id))->filter()->values();
+    } else {
+        $menusFromDb = \App\Models\Menu::where('status_stok', 'tersedia')
+            ->orderBy('id_menu')
+            ->take(5)
+            ->get();
+    }
 
     if ($menusFromDb->isEmpty()) {
         $menuFavoritList = collect([
