@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsBeranda;
 use App\Models\KategoriMenu;
 use App\Models\Menu;
 use App\Models\PosOrder;
@@ -336,20 +337,28 @@ class KasirController extends Controller
         $this->authorizeOrderAccess($user, $posOrder);
 
         $validated = $request->validate([
-            'uang_diterima' => ['required', 'integer', 'min:0'],
+            'metode_bayar' => ['nullable', 'string', Rule::in(PosOrder::METODES)],
+            'uang_diterima' => ['required_unless:metode_bayar,qris', 'nullable', 'integer', 'min:0'],
         ], [
-            'uang_diterima.required' => 'Nominal uang diterima wajib diisi.',
+            'metode_bayar.in' => 'Metode pembayaran tidak valid.',
+            'uang_diterima.required_unless' => 'Nominal uang diterima wajib diisi untuk pembayaran tunai.',
             'uang_diterima.integer' => 'Nominal uang diterima harus berupa angka bulat rupiah.',
             'uang_diterima.min' => 'Nominal uang diterima tidak boleh negatif.',
         ]);
 
+        $metode = $validated['metode_bayar'] ?? PosOrder::METODE_TUNAI;
+
         try {
-            $paidOrder = $this->posOrderService->payCash($posOrder, $user, (int) $validated['uang_diterima']);
+            $paidOrder = $metode === PosOrder::METODE_QRIS
+                ? $this->posOrderService->payQris($posOrder, $user)
+                : $this->posOrderService->payCash($posOrder, $user, (int) $validated['uang_diterima']);
             $paidOrder->load(['items', 'kasir:id_user,nama_lengkap']);
             $nextActiveDraft = $this->getOrCreateActiveDraft($user);
 
+            $labelMetode = $metode === PosOrder::METODE_QRIS ? 'QRIS' : 'tunai';
+
             return response()->json([
-                'message' => "Pembayaran tunai #{$paidOrder->nomor_order} berhasil.",
+                'message' => "Pembayaran {$labelMetode} #{$paidOrder->nomor_order} berhasil.",
                 'paid_order' => $this->serializeOrder($paidOrder),
                 'receipt_url' => route('kasir.orders.receipt', ['posOrder' => $paidOrder->id_pos, 'copy' => 0]),
                 'state' => $this->buildStatePayload($user, $nextActiveDraft),
@@ -547,6 +556,7 @@ class KasirController extends Controller
             'recent_paid_count' => $recentPaidOrders->where('status', PosOrder::STATUS_LUNAS)->count(),
             'categories' => $categories,
             'menus' => $menus,
+            'qris_url' => (CmsBeranda::first() ?? new CmsBeranda())->qris_url,
             'permissions' => [
                 'can_apply_discount' => PosOrder::canApplyDiscount($user),
                 'can_void' => PosOrder::canVoid($user),

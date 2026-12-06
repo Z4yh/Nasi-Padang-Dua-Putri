@@ -57,10 +57,11 @@ Route::middleware(['auth', 'role:super_admin'])->group(function () {
     Route::get('/cms', [\App\Http\Controllers\CmsController::class, 'index'])->name('cms.index');
     Route::put('/cms', [\App\Http\Controllers\CmsController::class, 'update'])->name('cms.update');
 
-    // Master Data Lanjutan
+    // Master Data Lanjutan & Pengaturan QRIS Kasir
     Route::get('/master-data', function () {
         return redirect()->route('kategori-menu.index');
     })->name('master-data.index');
+    Route::post('/master-data/qris', [\App\Http\Controllers\KategoriMenuController::class, 'updateQris'])->name('master-data.qris.update');
 
     // Kelola Akun & Hak Akses Pengguna
     Route::get('/kelola-akun', [\App\Http\Controllers\KelolaAkunController::class, 'index'])->name('kelola-akun.index');

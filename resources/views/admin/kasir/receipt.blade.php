@@ -216,7 +216,11 @@
         <div class="divider"></div>
 
         <div class="row">
-            <span>Tunai (Diterima)</span>
+            <span>Metode Bayar</span>
+            <span class="bold">{{ ($order->metode_bayar ?? 'tunai') === 'qris' ? 'QRIS' : 'Tunai (Cash)' }}</span>
+        </div>
+        <div class="row">
+            <span>{{ ($order->metode_bayar ?? 'tunai') === 'qris' ? 'Dibayar via QRIS' : 'Tunai (Diterima)' }}</span>
             <span>Rp {{ number_format((int) $order->uang_diterima, 0, ',', '.') }}</span>
         </div>
         <div class="row bold">

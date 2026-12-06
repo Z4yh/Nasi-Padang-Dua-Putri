@@ -222,7 +222,18 @@ class PosOrderService
     public function payCash(PosOrder $order, User $actor, int $uangDiterima): PosOrder
     {
         return $this->transitionStatus($order, PosOrder::STATUS_LUNAS, $actor, [
+            'metode_bayar' => PosOrder::METODE_TUNAI,
             'uang_diterima' => $uangDiterima,
+        ]);
+    }
+
+    /**
+     * Proses pembayaran QRIS statis (verifikasi manual oleh kasir/pemilik) dan ubah status menjadi lunas.
+     */
+    public function payQris(PosOrder $order, User $actor): PosOrder
+    {
+        return $this->transitionStatus($order, PosOrder::STATUS_LUNAS, $actor, [
+            'metode_bayar' => PosOrder::METODE_QRIS,
         ]);
     }
 
@@ -279,14 +290,27 @@ class PosOrderService
 
                 $subtotal = PosOrderCalculator::calculateSubtotal($lockedOrder->items);
                 $total = PosOrderCalculator::calculateTotal($subtotal, (int) $lockedOrder->diskon);
-                $uangDiterima = (int) ($context['uang_diterima'] ?? -1);
-                $payment = PosOrderCalculator::calculateCashPayment($total, $uangDiterima);
+                $metode = (string) ($context['metode_bayar'] ?? PosOrder::METODE_TUNAI);
+
+                if (! in_array($metode, PosOrder::METODES, true)) {
+                    throw new InvalidArgumentException("Metode pembayaran '{$metode}' tidak valid.");
+                }
+
+                if ($metode === PosOrder::METODE_QRIS) {
+                    $uangDiterima = $total;
+                    $kembalian = 0;
+                } else {
+                    $uangDiterima = (int) ($context['uang_diterima'] ?? -1);
+                    $payment = PosOrderCalculator::calculateCashPayment($total, $uangDiterima);
+                    $uangDiterima = $payment['uang_diterima'];
+                    $kembalian = $payment['kembalian'];
+                }
 
                 $updates['subtotal'] = $subtotal;
                 $updates['total'] = $total;
-                $updates['metode_bayar'] = PosOrder::METODE_TUNAI;
-                $updates['uang_diterima'] = $payment['uang_diterima'];
-                $updates['kembalian'] = $payment['kembalian'];
+                $updates['metode_bayar'] = $metode;
+                $updates['uang_diterima'] = $uangDiterima;
+                $updates['kembalian'] = $kembalian;
                 $updates['dibayar_by'] = $actor->id_user;
                 $updates['dibayar_at'] = $now;
             } elseif ($targetStatus === PosOrder::STATUS_BATAL) {

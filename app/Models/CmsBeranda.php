@@ -17,6 +17,7 @@ class CmsBeranda extends Model
         'hero_title',
         'hero_subtitle',
         'foto_warung',
+        'qris_image',
         'gofood_aktif',
         'gofood_url',
         'grabfood_aktif',
@@ -48,5 +49,17 @@ class CmsBeranda extends Model
         }
 
         return null;
+    }
+
+    /**
+     * Dapatkan URL gambar QRIS statis warung (fallback ke gambar default).
+     */
+    public function getQrisUrlAttribute(): string
+    {
+        if ($this->qris_image && Storage::disk('public')->exists($this->qris_image)) {
+            return asset('storage/' . ltrim($this->qris_image, '/'));
+        }
+
+        return asset('images/qris/qris-default.jpg');
     }
 }
