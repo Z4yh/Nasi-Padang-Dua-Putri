@@ -146,6 +146,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Relasi ke Order POS yang dibuat oleh kasir/pengelola.
+     */
+    public function posOrders(): HasMany
+    {
+        return $this->hasMany(PosOrder::class, 'id_kasir', 'id_user');
+    }
+
+    /**
      * Relasi ke Tutup Kasir.
      */
     public function tutupKasir(): HasMany
