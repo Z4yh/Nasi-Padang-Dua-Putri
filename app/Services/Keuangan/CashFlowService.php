@@ -5,6 +5,7 @@ namespace App\Services\Keuangan;
 use App\Models\Expense;
 use App\Models\KateringOrder;
 use App\Models\TransaksiKasir;
+use App\Services\Kasir\PosFinanceAdapter;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
@@ -136,12 +137,14 @@ class CashFlowService
      */
     protected function fetchPosEntries(CarbonInterface $start, CarbonInterface $end): Collection
     {
+        $posOrderEntries = (new PosFinanceAdapter())->getPaidEntries($start, $end);
+
         $transactions = TransaksiKasir::query()
             ->where('created_at', '>=', $start)
             ->where('created_at', '<', $end)
             ->get();
 
-        return $transactions->map(function (TransaksiKasir $tx) {
+        $legacyEntries = $transactions->map(function (TransaksiKasir $tx) {
             $amount = (int) round((float) $tx->subtotal);
             $method = strtolower($tx->metode_pembayaran ?: 'tunai');
             $methodLabel = match ($method) {
@@ -164,6 +167,8 @@ class CashFlowService
                 'editable' => false,
             ];
         });
+
+        return $posOrderEntries->concat($legacyEntries);
     }
 
     /**
