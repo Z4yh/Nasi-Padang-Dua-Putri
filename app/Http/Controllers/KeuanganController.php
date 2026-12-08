@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KategoriPengeluaran;
 use App\Services\Keuangan\CashFlowService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,10 +20,12 @@ class KeuanganController extends Controller
     {
         $period = $request->query('period', 'day');
         $date = $request->query('date');
+        $categoryOptions = KategoriPengeluaran::getActiveForSheet();
 
         return view('keuangan.index', [
             'initialPeriod' => $period,
             'initialDate' => $date,
+            'categoryOptions' => $categoryOptions,
         ]);
     }
 }

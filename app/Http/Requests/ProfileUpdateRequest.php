@@ -2,10 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ProfileUpdateRequest extends FormRequest
 {
@@ -18,14 +17,36 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique(User::class)->ignore($this->user()->id_user ?? $this->user()->id, 'id_user'),
-            ],
+            'email' => ['nullable', 'string', 'email', 'max:255'],
+        ];
+    }
+
+    /**
+     * Cegah perubahan alamat email secara langsung tanpa verifikasi kode OTP.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v) {
+            if ($this->filled('email')) {
+                $submittedEmail = strtolower(trim((string) $this->input('email')));
+                $currentEmail = strtolower(trim((string) $this->user()->email));
+
+                if ($submittedEmail !== $currentEmail) {
+                    $v->errors()->add(
+                        'email',
+                        'Perubahan alamat email wajib diverifikasi menggunakan kode OTP pada formulir Ganti Alamat Email.'
+                    );
+                }
+            }
+        });
+    }
+
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'name.max' => 'Nama lengkap maksimal 255 karakter.',
+            'email.email' => 'Format alamat email tidak valid.',
         ];
     }
 }

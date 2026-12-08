@@ -6,7 +6,7 @@
                     Pengaturan Profil Pengelola
                 </h1>
                 <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
-                    Kelola data identitas dan amankan akun Anda dengan verifikasi OTP.
+                    Kelola data identitas serta amankan perubahan email dan kata sandi dengan verifikasi OTP.
                 </p>
             </div>
             <div>
@@ -62,7 +62,7 @@
                     </div>
 
                     <div class="px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] text-left">
-                        <span class="block text-[10px] uppercase font-bold text-stone-400 tracking-wider">Proteksi Sandi</span>
+                        <span class="block text-[10px] uppercase font-bold text-stone-400 tracking-wider">Proteksi Email &amp; Sandi</span>
                         <span class="text-xs sm:text-sm font-bold text-emerald-700 flex items-center gap-1">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -74,17 +74,24 @@
             </div>
 
             <!-- ============================================================= -->
-            <!-- GRID 2 KOLOM: INFORMASI PROFIL & GANTI KATA SANDI DENGAN OTP   -->
+            <!-- INFORMASI PROFIL DASAR (NAMA LENGKAP)                          -->
             <!-- ============================================================= -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="bg-white rounded-2xl border border-stone-100 shadow-sm p-6 sm:p-7">
+                @include('profile.partials.update-profile-information-form')
+            </div>
 
-                <!-- Kolom Kiri: Informasi Profil (5 Kolom di Desktop) -->
-                <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-100 shadow-sm p-6 sm:p-7">
-                    @include('profile.partials.update-profile-information-form')
+            <!-- ============================================================= -->
+            <!-- GRID 2 KOLOM: GANTI EMAIL OTP & GANTI KATA SANDI OTP           -->
+            <!-- ============================================================= -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <!-- Kolom Kiri: Ganti Alamat Email dengan OTP -->
+                <div class="bg-white rounded-2xl border border-stone-100 shadow-sm p-6 sm:p-7">
+                    @include('profile.partials.update-email-form')
                 </div>
 
-                <!-- Kolom Kanan: Ganti Password dengan OTP (7 Kolom di Desktop) -->
-                <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-100 shadow-sm p-6 sm:p-7">
+                <!-- Kolom Kanan: Ganti Kata Sandi dengan OTP -->
+                <div class="bg-white rounded-2xl border border-stone-100 shadow-sm p-6 sm:p-7">
                     @include('profile.partials.update-password-form')
                 </div>
 
