@@ -67,7 +67,8 @@
                     <div>
                         <div class="text-xs text-stone-400 font-semibold mb-0.5">Tanggal Kirim</div>
                         <div class="text-stone-700">
-                            {{ $riwayat->tanggal_kirim ? $riwayat->tanggal_kirim->translatedFormat('l, d F Y') : '-' }}
+                            {{-- locale('id') supaya nama hari dan bulan tampil dalam bahasa Indonesia --}}
+                            {{ $riwayat->tanggal_kirim ? $riwayat->tanggal_kirim->locale('id')->translatedFormat('l, d F Y') : '-' }}
                         </div>
                     </div>
 
@@ -98,7 +99,7 @@
                     <div>
                         <div class="text-xs text-stone-400 font-semibold mb-0.5">Tanggal Dicatat</div>
                         <div class="text-stone-700">
-                            {{ $riwayat->created_at ? $riwayat->created_at->translatedFormat('d F Y, H:i') : '-' }}
+                           {{ $riwayat->created_at ? $riwayat->created_at->locale('id')->translatedFormat('d F Y, H:i') : '-' }}
                         </div>
                     </div>
 
