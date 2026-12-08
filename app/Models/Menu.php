@@ -38,14 +38,6 @@ class Menu extends Model
     }
 
     /**
-     * Relasi ke Detail Transaksi Kasir.
-     */
-    public function detailTransaksiKasir(): HasMany
-    {
-        return $this->hasMany(DetailTransaksiKasir::class, 'id_menu', 'id_menu');
-    }
-
-    /**
      * Relasi ke Item Order POS Kasir.
      */
     public function posOrderItems(): HasMany

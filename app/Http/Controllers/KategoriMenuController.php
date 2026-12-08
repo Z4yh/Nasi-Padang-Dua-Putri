@@ -35,7 +35,6 @@ class KategoriMenuController extends Controller
         $kategoriPengeluaranList = KategoriPengeluaran::query()
             ->withCount([
                 'expenses' => fn ($query) => $query->withTrashed(),
-                'pengeluaran',
             ])
             ->when($searchPengeluaran, function ($query, $searchPengeluaran) {
                 $query->where('nama_kategori_pengeluaran', 'like', "%{$searchPengeluaran}%");

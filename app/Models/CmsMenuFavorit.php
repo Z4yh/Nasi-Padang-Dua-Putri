@@ -15,7 +15,6 @@ class CmsMenuFavorit extends Model
 
     protected $fillable = [
         'id_menu',
-        'badge_khusus',
         'urutan_tampil',
     ];
 

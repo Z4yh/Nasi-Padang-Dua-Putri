@@ -2,15 +2,11 @@
 
 namespace Database\Seeders;
 
-use App\Models\DetailTransaksiKasir;
 use App\Models\KategoriPengeluaran;
 use App\Models\KateringDetail;
 use App\Models\KateringOrder;
 use App\Models\Menu;
-use App\Models\Pengeluaran;
-use App\Models\SettingKatering;
 use App\Models\TransaksiKasir;
-use App\Models\TutupKasir;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -31,10 +27,9 @@ class DummyDataSeeder extends Seeder
             return;
         }
 
-        $setting = SettingKatering::first();
-        $minOrderBonus = $setting?->min_order_bonus ?? 20;
-        $bonusBox = $setting?->jumlah_bonus_box ?? 1;
-        $minDpPersen = $setting?->min_dp_persen ?? 50;
+        $minOrderBonus = 20;
+        $bonusBox = 1;
+        $minDpPersen = 50;
 
         $now = now();
 
@@ -121,20 +116,6 @@ class DummyDataSeeder extends Seeder
                 'created_at'        => $transDateTime,
                 'updated_at'        => $transDateTime,
             ]);
-
-            foreach ($detailPayloads as $payload) {
-                if (!DetailTransaksiKasir::where('id_transaksi', $transaksi->id_transaksi)->where('id_menu', $payload['id_menu'])->exists()) {
-                    DetailTransaksiKasir::create([
-                        'id_transaksi'  => $transaksi->id_transaksi,
-                        'id_menu'       => $payload['id_menu'],
-                        'jumlah'        => $payload['jumlah'],
-                        'harga_satuan'  => $payload['harga_satuan'],
-                        'subtotal_item' => $payload['subtotal_item'],
-                        'created_at'    => $transDateTime,
-                        'updated_at'    => $transDateTime,
-                    ]);
-                }
-            }
         }
 
         // 4. Katering Order & Detail (30 Data Pesanan)
@@ -307,92 +288,6 @@ class DummyDataSeeder extends Seeder
                     ]);
                 }
             }
-        }
-
-        // 5. Pengeluaran (15 Data, tersebar 60 hari ke belakang, termasuk hari ini dan minggu ini)
-        $daftarPengeluaran = [
-            ['offset' => 0,  'nominal' => 350000,  'sumber' => 'kas_laci',      'kat_idx' => 0, 'ket' => 'Belanja daging sapi segar 3.5 kg ke pasar'],
-            ['offset' => 0,  'nominal' => 85000,   'sumber' => 'kas_laci',      'kat_idx' => 1, 'ket' => 'Bumbu dapur, cabai merah, dan kelapa parut'],
-            ['offset' => 1,  'nominal' => 220000,  'sumber' => 'kas_laci',      'kat_idx' => 2, 'ket' => 'Isi ulang gas LPG 3kg 10 tabung'],
-            ['offset' => 2,  'nominal' => 450000,  'sumber' => 'rekening_bank', 'kat_idx' => 0, 'ket' => 'Beli beras Solok premium 2 karung @25kg'],
-            ['offset' => 4,  'nominal' => 150000,  'sumber' => 'kas_laci',      'kat_idx' => 4, 'ket' => 'Uang makan & lembur karyawan katering'],
-            ['offset' => 6,  'nominal' => 120000,  'sumber' => 'kas_laci',      'kat_idx' => 3, 'ket' => 'Perlengkapan sabun cuci piring & plastik kresek'],
-            ['offset' => 10, 'nominal' => 750000,  'sumber' => 'rekening_bank', 'kat_idx' => 3, 'ket' => 'Pembayaran tagihan listrik PLN bulanan'],
-            ['offset' => 15, 'nominal' => 500000,  'sumber' => 'kas_laci',      'kat_idx' => 0, 'ket' => 'Belanja ayam potong 20 ekor untuk stok'],
-            ['offset' => 20, 'nominal' => 210000,  'sumber' => 'kas_laci',      'kat_idx' => 2, 'ket' => 'Isi ulang gas LPG dapur'],
-            ['offset' => 28, 'nominal' => 95000,   'sumber' => 'kas_laci',      'kat_idx' => 1, 'ket' => 'Bumbu rempah kering, kapulaga & cengkeh'],
-            ['offset' => 35, 'nominal' => 1200000, 'sumber' => 'rekening_bank', 'kat_idx' => 4, 'ket' => 'Gaji mingguan juru masak kepala'],
-            ['offset' => 42, 'nominal' => 600000,  'sumber' => 'rekening_bank', 'kat_idx' => 0, 'ket' => 'Beli kikil tunjang dan jeroan sapi segar'],
-            ['offset' => 48, 'nominal' => 180000,  'sumber' => 'pribadi',       'kat_idx' => 3, 'ket' => 'Servis kompor gas mawar tekanan tinggi'],
-            ['offset' => 54, 'nominal' => 320000,  'sumber' => 'kas_laci',      'kat_idx' => 1, 'ket' => 'Sayuran daun singkong dan nangka muda'],
-            ['offset' => 58, 'nominal' => 400000,  'sumber' => 'rekening_bank', 'kat_idx' => 0, 'ket' => 'Beras Solok 2 karung'],
-        ];
-
-        foreach ($daftarPengeluaran as $p) {
-            $tglPengeluaran = $now->copy()->subDays($p['offset'])->toDateString();
-            $kategoriId = $kategoriModels[$p['kat_idx'] % $kategoriModels->count()]->id_kategori_pengeluaran;
-
-            if (Pengeluaran::where('tanggal_pengeluaran', $tglPengeluaran)->where('keterangan', $p['ket'])->exists()) {
-                continue;
-            }
-
-            Pengeluaran::create([
-                'id_user'                 => $superAdmin?->id_user ?? 1,
-                'id_kategori_pengeluaran' => $kategoriId,
-                'tanggal_pengeluaran'     => $tglPengeluaran,
-                'nominal'                 => $p['nominal'],
-                'sumber_dana'             => $p['sumber'],
-                'keterangan'              => $p['ket'],
-                'created_at'              => $now->copy()->subDays($p['offset'])->setTime(8, 0, 0),
-                'updated_at'              => $now->copy()->subDays($p['offset'])->setTime(8, 0, 0),
-            ]);
-        }
-
-        // 6. Tutup Kasir (Beberapa hari terakhir: 6 hari ke belakang hingga hari ini)
-        // Aturan: selisih = total_kas_fisik dikurangi total transaksi tunai hari itu.
-        // total_mutasi_qris = total qris hari itu.
-        $tutupKasirVariasiSelisih = [
-            0 => 0,      // Hari ini: pas
-            1 => -2000,  // Kemarin: selisih -2000
-            2 => 5000,   // 2 hari lalu: selisih +5000
-            3 => 0,      // 3 hari lalu: pas
-            4 => -5000,  // 4 hari lalu: selisih -5000
-            5 => 3000,   // 5 hari lalu: selisih +3000
-            6 => 0,      // 6 hari lalu: pas
-        ];
-
-        foreach ($tutupKasirVariasiSelisih as $offsetHari => $variasiSelisih) {
-            $tglTutup = $now->copy()->subDays($offsetHari)->toDateString();
-            $penjualId = $penjual?->id_user ?? 2;
-
-            if (TutupKasir::where('tanggal_tutup', $tglTutup)->where('id_user', $penjualId)->exists()) {
-                continue;
-            }
-
-            // Hitung total transaksi tunai dan QRIS hari itu
-            $totalTunaiHariItu = (float) TransaksiKasir::whereDate('created_at', $tglTutup)
-                ->where('metode_pembayaran', 'tunai')
-                ->sum('subtotal');
-
-            $totalQrisHariItu = (float) TransaksiKasir::whereDate('created_at', $tglTutup)
-                ->where('metode_pembayaran', 'qris')
-                ->sum('subtotal');
-
-            // Jika ada transaksi tunai, terapkan variasi selisih; jika 0, selisih 0
-            $selisih = ($totalTunaiHariItu > 0) ? $variasiSelisih : 0;
-            $totalKasFisik = max(0, $totalTunaiHariItu + $selisih);
-            // Sesuai rumus: selisih = total_kas_fisik - total_transaksi_tunai
-            $selisih = $totalKasFisik - $totalTunaiHariItu;
-
-            TutupKasir::create([
-                'id_user'           => $penjualId,
-                'tanggal_tutup'     => $tglTutup,
-                'total_kas_fisik'   => $totalKasFisik,
-                'total_mutasi_qris' => $totalQrisHariItu,
-                'selisih'           => $selisih,
-                'created_at'        => $now->copy()->subDays($offsetHari)->setTime(21, 30, 0),
-                'updated_at'        => $now->copy()->subDays($offsetHari)->setTime(21, 30, 0),
-            ]);
         }
     }
 }

@@ -151,14 +151,6 @@ class KategoriPengeluaran extends Model
     }
 
     /**
-     * Relasi ke Data Pengeluaran legacy (tigaputri_md_pengeluaran).
-     */
-    public function pengeluaran(): HasMany
-    {
-        return $this->hasMany(Pengeluaran::class, 'id_kategori_pengeluaran', 'id_kategori_pengeluaran');
-    }
-
-    /**
      * Relasi ke Catatan Pengeluaran Arus Kas (expenses).
      */
     public function expenses(): HasMany

@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\KategoriMenu;
 use App\Models\Menu;
-use App\Models\SettingKatering;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -44,17 +43,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 4. Default Pengaturan Katering
-        SettingKatering::updateOrCreate(
-            ['id_setting_katering' => 1],
-            [
-                'min_order_bonus'  => 20,
-                'jumlah_bonus_box' => 1,
-                'min_dp_persen'    => 50,
-            ]
-        );
-
-        // 5. Sample Data Master Kategori & Menu Awal
+        // 3. Sample Data Master Kategori & Menu Awal
         $lauk = KategoriMenu::updateOrCreate(
             ['slug_kategori' => 'lauk-pauk-utama'],
             [

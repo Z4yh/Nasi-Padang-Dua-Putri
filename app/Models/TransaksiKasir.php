@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TransaksiKasir extends Model
 {
@@ -35,13 +34,5 @@ class TransaksiKasir extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user', 'id_user');
-    }
-
-    /**
-     * Relasi ke Detail Transaksi Kasir.
-     */
-    public function detailTransaksi(): HasMany
-    {
-        return $this->hasMany(DetailTransaksiKasir::class, 'id_transaksi', 'id_transaksi');
     }
 }

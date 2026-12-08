@@ -21,7 +21,6 @@ class ExpensesMigrationTest extends TestCase
             'note',
             'fund_source',
             'occurred_at',
-            'attachment_url',
             'created_by',
             'created_at',
             'updated_at',

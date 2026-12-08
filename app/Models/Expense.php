@@ -21,7 +21,6 @@ class Expense extends Model
         'note',
         'fund_source',
         'occurred_at',
-        'attachment_url',
         'created_by',
     ];
 

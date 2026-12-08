@@ -4,17 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\CmsBeranda;
 use App\Models\CmsMenuFavorit;
-use App\Models\DetailTransaksiKasir;
 use App\Models\EmailOtp;
+use App\Models\Expense;
 use App\Models\KategoriMenu;
 use App\Models\KategoriPengeluaran;
 use App\Models\KateringDetail;
 use App\Models\KateringOrder;
 use App\Models\Menu;
-use App\Models\Pengeluaran;
-use App\Models\SettingKatering;
 use App\Models\TransaksiKasir;
-use App\Models\TutupKasir;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,7 +20,7 @@ class SchemaAndModelsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_14_models_and_their_relations(): void
+    public function test_all_active_models_and_their_relations(): void
     {
         // 1. User
         $user = User::factory()->create([
@@ -64,7 +61,7 @@ class SchemaAndModelsTest extends TestCase
         $this->assertEquals($kategori->id_kategori_menu, $menu->kategori->id_kategori_menu);
         $this->assertTrue($kategori->menu->contains($menu));
 
-        // 5. TransaksiKasir
+        // 5. TransaksiKasir (legacy POS kompatibilitas arus kas)
         $transaksi = TransaksiKasir::create([
             'nomor_transaksi'   => 'TRX-2026-0001',
             'id_user'           => $user->id_user,
@@ -76,40 +73,7 @@ class SchemaAndModelsTest extends TestCase
         $this->assertEquals($user->id_user, $transaksi->user->id_user);
         $this->assertTrue($user->transaksiKasir->contains($transaksi));
 
-        // 6. DetailTransaksiKasir
-        $detailTrx = DetailTransaksiKasir::create([
-            'id_transaksi'  => $transaksi->id_transaksi,
-            'id_menu'       => $menu->id_menu,
-            'jumlah'        => 2,
-            'harga_satuan'  => 35000,
-            'subtotal_item' => 70000,
-        ]);
-        $this->assertEquals($transaksi->id_transaksi, $detailTrx->transaksi->id_transaksi);
-        $this->assertEquals($menu->id_menu, $detailTrx->menu->id_menu);
-
-        // 7. TutupKasir
-        $tutup = TutupKasir::create([
-            'id_user'           => $user->id_user,
-            'tanggal_tutup'     => now()->toDateString(),
-            'total_kas_fisik'   => 500000,
-            'total_mutasi_qris' => 300000,
-            'selisih'           => 0,
-        ]);
-        $this->assertEquals($user->id_user, $tutup->user->id_user);
-        $this->assertTrue($user->tutupKasir->contains($tutup));
-
-        // 8. SettingKatering
-        $setting = SettingKatering::create([
-            'min_order_bonus'  => 25,
-            'jumlah_bonus_box' => 2,
-            'min_dp_persen'    => 50,
-        ]);
-        $this->assertDatabaseHas('tigaputri_md_setting_katering', [
-            'id_setting_katering' => $setting->id_setting_katering,
-            'min_order_bonus'     => 25,
-        ]);
-
-        // 9. KateringOrder
+        // 6. KateringOrder
         $order = KateringOrder::create([
             'nomor_pesanan'    => 'KAT-2026-0001',
             'id_user'          => $user->id_user,
@@ -127,7 +91,7 @@ class SchemaAndModelsTest extends TestCase
         $this->assertEquals($user->id_user, $order->user->id_user);
         $this->assertTrue($user->kateringOrders->contains($order));
 
-        // 10. KateringDetail
+        // 7. KateringDetail
         $kateringDetail = KateringDetail::create([
             'id_katering'  => $order->id_katering,
             'id_menu'      => $menu->id_menu,
@@ -138,29 +102,20 @@ class SchemaAndModelsTest extends TestCase
         $this->assertEquals($order->id_katering, $kateringDetail->order->id_katering);
         $this->assertEquals($menu->id_menu, $kateringDetail->menu->id_menu);
 
-        // 11. KategoriPengeluaran
-        $katPengeluaran = KategoriPengeluaran::create([
-            'nama_kategori_pengeluaran' => 'Bahan Baku Pasar',
-            'status_aktif'              => 1,
+        // 8. KategoriPengeluaran & Expense
+        $katPengeluaran = KategoriPengeluaran::where('kode_kategori', 'bahan_pasar')->firstOrFail();
+        $expense = Expense::create([
+            'category'    => $katPengeluaran->kode_kategori,
+            'amount'      => 250000,
+            'note'        => 'Belanja cabai merah dan kelapa parut',
+            'fund_source' => 'kas_tunai',
+            'occurred_at' => now(),
+            'created_by'  => $user->id_user,
         ]);
-        $this->assertDatabaseHas('tigaputri_md_kategori_pengeluaran', [
-            'id_kategori_pengeluaran' => $katPengeluaran->id_kategori_pengeluaran,
-        ]);
+        $this->assertEquals($user->id_user, $expense->creator->id_user);
+        $this->assertEquals($katPengeluaran->kode_kategori, $expense->kategoriMaster->kode_kategori);
 
-        // 12. Pengeluaran
-        $pengeluaran = Pengeluaran::create([
-            'id_user'                 => $user->id_user,
-            'id_kategori_pengeluaran' => $katPengeluaran->id_kategori_pengeluaran,
-            'tanggal_pengeluaran'     => now()->toDateString(),
-            'nominal'                 => 250000,
-            'sumber_dana'             => 'kas_laci',
-            'keterangan'              => 'Belanja cabai merah dan kelapa parut',
-        ]);
-        $this->assertEquals($user->id_user, $pengeluaran->user->id_user);
-        $this->assertEquals($katPengeluaran->id_kategori_pengeluaran, $pengeluaran->kategori->id_kategori_pengeluaran);
-        $this->assertTrue($user->pengeluaran->contains($pengeluaran));
-
-        // 13. CmsBeranda
+        // 9. CmsBeranda
         $cmsBeranda = CmsBeranda::create([
             'hero_title'            => 'Masakan Padang Tiga Putri - Cita Rasa Otentik Minang',
             'jam_buka'              => '08:00 - 22:00 WIB',
@@ -170,10 +125,9 @@ class SchemaAndModelsTest extends TestCase
             'id_cms_beranda' => $cmsBeranda->id_cms_beranda,
         ]);
 
-        // 14. CmsMenuFavorit
+        // 10. CmsMenuFavorit
         $favorit = CmsMenuFavorit::create([
             'id_menu'       => $menu->id_menu,
-            'badge_khusus'  => 'Best Seller',
             'urutan_tampil' => 1,
         ]);
         $this->assertEquals($menu->id_menu, $favorit->menu->id_menu);

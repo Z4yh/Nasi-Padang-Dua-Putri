@@ -28,7 +28,6 @@ class ExpenseFactory extends Factory
             'note' => fake()->sentence(3),
             'fund_source' => fake()->randomElement(Expense::FUND_SOURCES),
             'occurred_at' => now(),
-            'attachment_url' => null,
             'created_by' => $admin?->id_user ?? 1,
         ];
     }

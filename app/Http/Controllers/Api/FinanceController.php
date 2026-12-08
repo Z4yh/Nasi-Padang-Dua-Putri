@@ -117,7 +117,6 @@ class FinanceController extends Controller
             'note' => $validated['note'] ?? null,
             'fund_source' => $validated['fund_source'],
             'occurred_at' => $occurredAt,
-            'attachment_url' => null,
             'created_by' => $request->user()->id_user,
         ]);
 

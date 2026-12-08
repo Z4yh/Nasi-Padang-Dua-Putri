@@ -168,15 +168,13 @@ class KategoriPengeluaranController extends Controller
         $expensesCount = $kategoriPengeluaran->kode_kategori
             ? Expense::withTrashed()->where('category', $kategoriPengeluaran->kode_kategori)->count()
             : 0;
-        $legacyCount = $kategoriPengeluaran->pengeluaran()->count();
-        $totalUsed = $expensesCount + $legacyCount;
 
-        if ($totalUsed > 0) {
+        if ($expensesCount > 0) {
             return redirect()
                 ->route('kategori-menu.index')
                 ->with(
                     'error',
-                    'Kategori pengeluaran "' . $kategoriPengeluaran->nama_kategori_pengeluaran . '" tidak dapat dihapus karena masih digunakan pada ' . $totalUsed . ' catatan pengeluaran. Nonaktifkan statusnya jika tidak ingin ditampilkan lagi.'
+                    'Kategori pengeluaran "' . $kategoriPengeluaran->nama_kategori_pengeluaran . '" tidak dapat dihapus karena masih digunakan pada ' . $expensesCount . ' catatan pengeluaran. Nonaktifkan statusnya jika tidak ingin ditampilkan lagi.'
                 );
         }
 

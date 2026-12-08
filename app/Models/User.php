@@ -154,26 +154,10 @@ class User extends Authenticatable
     }
 
     /**
-     * Relasi ke Tutup Kasir.
-     */
-    public function tutupKasir(): HasMany
-    {
-        return $this->hasMany(TutupKasir::class, 'id_user', 'id_user');
-    }
-
-    /**
      * Relasi ke Pesanan Katering.
      */
     public function kateringOrders(): HasMany
     {
         return $this->hasMany(KateringOrder::class, 'id_user', 'id_user');
-    }
-
-    /**
-     * Relasi ke Pengeluaran Operasional.
-     */
-    public function pengeluaran(): HasMany
-    {
-        return $this->hasMany(Pengeluaran::class, 'id_user', 'id_user');
     }
 }
