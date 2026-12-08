@@ -19,7 +19,10 @@ class KategoriAndMenuTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->user = User::factory()->create();
+        $this->user = User::factory()->create([
+            'role' => 'admin',
+            'status_aktif' => 1,
+        ]);
     }
 
     public function test_authenticated_user_can_view_kategori_and_menu_index(): void

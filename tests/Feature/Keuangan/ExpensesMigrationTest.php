@@ -31,12 +31,14 @@ class ExpensesMigrationTest extends TestCase
 
     public function test_migration_can_be_rolled_back_and_re_run(): void
     {
-        // Rollback migrasi terakhir
-        $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+        $path = 'database/migrations/2026_11_24_000001_create_expenses_table.php';
+
+        // Rollback migrasi expenses
+        $this->artisan('migrate:rollback', ['--path' => $path])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('expenses'));
 
-        // Jalankan migrasi lagi
-        $this->artisan('migrate')->assertSuccessful();
+        // Jalankan migrasi expenses lagi
+        $this->artisan('migrate', ['--path' => $path])->assertSuccessful();
         $this->assertTrue(Schema::hasTable('expenses'));
     }
 }

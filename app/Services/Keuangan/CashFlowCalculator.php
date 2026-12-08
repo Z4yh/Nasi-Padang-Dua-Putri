@@ -2,6 +2,9 @@
 
 namespace App\Services\Keuangan;
 
+use App\Models\KategoriPengeluaran;
+use Illuminate\Support\Facades\Facade;
+
 class CashFlowCalculator
 {
     public const GROUP_PASAR_SUBUH = 'pasar_subuh';
@@ -71,9 +74,22 @@ class CashFlowCalculator
 
     /**
      * Memetakan kategori pengeluaran ke grup ringkasan (pasar_subuh atau operasional).
+     * Membaca dari Master Data KategoriPengeluaran bila database aktif, dengan fallback bawaan.
      */
     public static function mapCategoryToGroup(string $category): string
     {
+        try {
+            $app = Facade::getFacadeApplication();
+            if ($app && $app->bound('db')) {
+                $kelompok = KategoriPengeluaran::where('kode_kategori', $category)->value('kelompok_kas');
+                if (in_array($kelompok, [self::GROUP_PASAR_SUBUH, self::GROUP_OPERASIONAL], true)) {
+                    return $kelompok;
+                }
+            }
+        } catch (\Throwable) {
+            // Gunakan fallback murni (misal saat unit test tanpa koneksi DB)
+        }
+
         return match ($category) {
             'bahan_pasar' => self::GROUP_PASAR_SUBUH,
             'gas_galon', 'upah_makan', 'listrik_air', 'lain_lain' => self::GROUP_OPERASIONAL,
@@ -95,9 +111,22 @@ class CashFlowCalculator
 
     /**
      * Label kategori pengeluaran untuk tampilan.
+     * Membaca dari Master Data KategoriPengeluaran bila database aktif, dengan fallback bawaan.
      */
     public static function getCategoryLabel(string $category): string
     {
+        try {
+            $app = Facade::getFacadeApplication();
+            if ($app && $app->bound('db')) {
+                $nama = KategoriPengeluaran::where('kode_kategori', $category)->value('nama_kategori_pengeluaran');
+                if (is_string($nama) && $nama !== '') {
+                    return $nama;
+                }
+            }
+        } catch (\Throwable) {
+            // Gunakan fallback murni
+        }
+
         return match ($category) {
             'bahan_pasar' => 'Bahan Pasar & Daging',
             'gas_galon' => 'Gas LPG & Galon',

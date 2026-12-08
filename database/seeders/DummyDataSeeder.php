@@ -38,21 +38,14 @@ class DummyDataSeeder extends Seeder
 
         $now = now();
 
-        // 2. Kategori Pengeluaran (Idempoten: lewati jika sudah ada)
-        $kategoriList = [
-            ['nama_kategori_pengeluaran' => 'Belanja Bahan Baku & Daging', 'status_aktif' => 1],
-            ['nama_kategori_pengeluaran' => 'Sayur-Mayur & Bumbu Dapur', 'status_aktif' => 1],
-            ['nama_kategori_pengeluaran' => 'Gas LPG & Operasional Dapur', 'status_aktif' => 1],
-            ['nama_kategori_pengeluaran' => 'Listrik, Air & Kebersihan', 'status_aktif' => 1],
-            ['nama_kategori_pengeluaran' => 'Gaji & Uang Makan Karyawan', 'status_aktif' => 1],
-        ];
-
-        foreach ($kategoriList as $kat) {
-            if (!KategoriPengeluaran::where('nama_kategori_pengeluaran', $kat['nama_kategori_pengeluaran'])->exists()) {
-                KategoriPengeluaran::create($kat);
-            }
+        // 2. Kategori Pengeluaran (Idempoten: selaras dengan kategori Master Data & Catat Pengeluaran)
+        foreach (KategoriPengeluaran::DEFAULT_CATEGORIES as $kat) {
+            KategoriPengeluaran::updateOrCreate(
+                ['kode_kategori' => $kat['kode_kategori']],
+                array_merge($kat, ['status_aktif' => 1])
+            );
         }
-        $kategoriModels = KategoriPengeluaran::all();
+        $kategoriModels = KategoriPengeluaran::orderBy('urutan')->get();
 
         // 3. Transaksi Kasir & Detail (40 Data Transaksi, tersebar 60 hari ke belakang)
         // Distribusi hari: 0 (hari ini: 3 transaksi), 1-6 (minggu ini: 14 transaksi), 7-58 (23 transaksi) = total 40 transaksi

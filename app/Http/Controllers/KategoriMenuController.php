@@ -6,6 +6,7 @@ use App\Http\Requests\StoreKategoriMenuRequest;
 use App\Http\Requests\UpdateKategoriMenuRequest;
 use App\Models\CmsBeranda;
 use App\Models\KategoriMenu;
+use App\Models\KategoriPengeluaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -20,6 +21,7 @@ class KategoriMenuController extends Controller
     public function index(Request $request): View
     {
         $search = $request->query('search');
+        $searchPengeluaran = $request->query('search_pengeluaran');
 
         $kategoriList = KategoriMenu::withCount('menu')
             ->when($search, function ($query, $search) {
@@ -30,9 +32,28 @@ class KategoriMenuController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $kategoriPengeluaranList = KategoriPengeluaran::query()
+            ->withCount([
+                'expenses' => fn ($query) => $query->withTrashed(),
+                'pengeluaran',
+            ])
+            ->when($searchPengeluaran, function ($query, $searchPengeluaran) {
+                $query->where('nama_kategori_pengeluaran', 'like', "%{$searchPengeluaran}%");
+            })
+            ->orderBy('urutan', 'asc')
+            ->orderBy('nama_kategori_pengeluaran', 'asc')
+            ->paginate(10, ['*'], 'pengeluaran_page')
+            ->withQueryString();
+
         $qrisUrl = (CmsBeranda::first() ?? new CmsBeranda())->qris_url;
 
-        return view('kategori-menu.index', compact('kategoriList', 'search', 'qrisUrl'));
+        return view('kategori-menu.index', compact(
+            'kategoriList',
+            'search',
+            'kategoriPengeluaranList',
+            'searchPengeluaran',
+            'qrisUrl'
+        ));
     }
 
     /**

@@ -12,7 +12,7 @@
     $isKasirActive = request()->routeIs('kasir.*') || request()->is('kasir*');
     $isKeuanganActive = request()->routeIs('keuangan.*') || request()->is('keuangan*');
     $isCmsActive = request()->routeIs('cms.*') || request()->is('cms*');
-    $isMasterDataActive = request()->routeIs('master-data.*') || request()->routeIs('kategori-menu.*') || request()->is('kategori-menu*');
+    $isMasterDataActive = request()->routeIs('master-data.*') || request()->routeIs('kategori-menu.*') || request()->routeIs('kategori-pengeluaran.*') || request()->is('kategori-menu*') || request()->is('kategori-pengeluaran*');
     $isKelolaAkunActive = request()->routeIs('kelola-akun.*') || request()->routeIs('users.*') || request()->is('kelola-akun*');
     $isRiwayatActive = request()->routeIs('riwayat.*') || request()->is('riwayat*');
 

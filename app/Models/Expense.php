@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class Expense extends Model
@@ -45,6 +46,62 @@ class Expense extends Model
         'transfer_bank',
     ];
 
+    /**
+     * Daftar kode kategori pengeluaran yang diizinkan (dari Master Data aktif,
+     * ditambah kode kategori eksisting bila sedang mengedit catatan lama).
+     *
+     * @return array<int, string>
+     */
+    public static function validCategoryCodes(?string $allowExistingCode = null, bool $includeInactive = false): array
+    {
+        $codes = [];
+
+        try {
+            if (Schema::hasTable('tigaputri_md_kategori_pengeluaran')) {
+                $query = KategoriPengeluaran::query()->whereNotNull('kode_kategori');
+                if (! $includeInactive) {
+                    $query->where('status_aktif', 1);
+                }
+                $codes = $query->pluck('kode_kategori')->filter()->values()->all();
+            }
+        } catch (\Throwable) {
+            $codes = [];
+        }
+
+        if (empty($codes)) {
+            $codes = self::CATEGORIES;
+        }
+
+        if ($allowExistingCode !== null && $allowExistingCode !== '' && ! in_array($allowExistingCode, $codes, true)) {
+            $codes[] = $allowExistingCode;
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * Cek apakah suatu kategori pengeluaran mewajibkan pengisian catatan rincian.
+     */
+    public static function categoryRequiresNote(string $categoryCode): bool
+    {
+        if ($categoryCode === '') {
+            return false;
+        }
+
+        try {
+            if (Schema::hasTable('tigaputri_md_kategori_pengeluaran')) {
+                $row = KategoriPengeluaran::where('kode_kategori', $categoryCode)->first();
+                if ($row !== null) {
+                    return (bool) $row->wajib_catatan;
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback ke aturan default
+        }
+
+        return $categoryCode === 'lain_lain';
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Expense $expense) {
@@ -56,11 +113,14 @@ class Expense extends Model
                 throw new InvalidArgumentException('Catatan pengeluaran (note) maksimal 200 karakter.');
             }
 
-            if (!in_array($expense->category, self::CATEGORIES, true)) {
+            $existingCategory = $expense->exists ? (string) $expense->getOriginal('category') : null;
+            $allowedCategories = self::validCategoryCodes($existingCategory, true);
+
+            if (! in_array($expense->category, $allowedCategories, true)) {
                 throw new InvalidArgumentException('Kategori pengeluaran tidak valid.');
             }
 
-            if (!in_array($expense->fund_source, self::FUND_SOURCES, true)) {
+            if (! in_array($expense->fund_source, self::FUND_SOURCES, true)) {
                 throw new InvalidArgumentException('Sumber dana pengeluaran tidak valid.');
             }
         });
@@ -80,5 +140,13 @@ class Expense extends Model
     public function user(): BelongsTo
     {
         return $this->creator();
+    }
+
+    /**
+     * Relasi ke Master Data Kategori Pengeluaran.
+     */
+    public function kategoriMaster(): BelongsTo
+    {
+        return $this->belongsTo(KategoriPengeluaran::class, 'category', 'kode_kategori');
     }
 }
