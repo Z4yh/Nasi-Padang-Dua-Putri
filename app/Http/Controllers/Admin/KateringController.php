@@ -26,116 +26,12 @@ class KateringController extends Controller
     /**
      * Tampilkan halaman Buku Pesanan Katering.
      * Parameter tab (semua / terdekat / selesai / arsip) menentukan data yang tampil.
-     * Jika tabel masih kosong, tampilkan 4 data contoh agar desain tetap terlihat.
      */
     public function index(Request $request): View
     {
         // Tab yang sedang dipilih, default "semua"
         $tab = $request->query('tab', 'semua');
 
-        // Jika database masih kosong, tampilkan 4 kartu preview sesuai desain UI
-        if (KateringOrder::count() === 0) {
-            // Data contoh (tidak disimpan ke database)
-            $allOrders = collect([
-                new KateringOrder([
-                    'id_katering' => 1,
-                    'nomor_pesanan' => '#ORD-081',
-                    'nama_pemesan' => 'Bpk. Hendra',
-                    'nama_paket' => 'Paket Nasi Rendang Komplit',
-                    'tanggal_kirim' => today()->toDateString(),
-                    'jam_kirim' => '11:30:00',
-                    'alamat_pengiriman' => 'Kantor Bapenda, Jl. Pemda No. 12',
-                    'metode_antar' => 'Diantar via Kurir Pick-up',
-                    'catatan_dapur' => 'Minta sambal ijo dipisah per bungkus & sendok plastik steril, tanpa jengkol.',
-                    'total_boks_pesan' => 80,
-                    'total_boks_bonus' => 2,
-                    'total_tagihan' => 2240000,
-                    'nominal_dp' => 1000000,
-                    'sisa_tagihan' => 1240000,
-                    'metode_bayar' => 'transfer',
-                    'status_pesanan' => 'diproses',
-                ]),
-                new KateringOrder([
-                    'id_katering' => 2,
-                    'nomor_pesanan' => '#ORD-082',
-                    'nama_pemesan' => 'Ibu Hj. Fatimah',
-                    'nama_paket' => 'Paket Nasi Ayam Pop & Gulai Tunjang',
-                    'tanggal_kirim' => today()->toDateString(),
-                    'jam_kirim' => '16:00:00',
-                    'alamat_pengiriman' => 'Masjid Raya Baitul Makmur, Sukatanah',
-                    'metode_antar' => 'Diantar',
-                    'catatan_dapur' => 'Kuah gulai tunjang dibuat kental bumbu terpisah, sambal ijo tidak terlalu pedas.',
-                    'total_boks_pesan' => 60,
-                    'total_boks_bonus' => 2,
-                    'total_tagihan' => 1680000,
-                    'nominal_dp' => 0,
-                    'sisa_tagihan' => 1680000,
-                    'metode_bayar' => 'cod',
-                    'status_pesanan' => 'menunggu_dp',
-                ]),
-                new KateringOrder([
-                    'id_katering' => 3,
-                    'nomor_pesanan' => '#ORD-080',
-                    'nama_pemesan' => 'CV. Sumber Rezeki (Pak Danang)',
-                    'nama_paket' => 'Paket Nasi Gulai Kakap Super',
-                    'tanggal_kirim' => today()->toDateString(),
-                    'jam_kirim' => '12:45:00',
-                    'alamat_pengiriman' => 'Kawasan Industri Jababeka 2, Cikarang',
-                    'metode_antar' => 'Diantar',
-                    'info_kurir' => 'Kang Asep Pick-up Box (Plat B 4812 FOO).',
-                    'catatan_dapur' => 'Nota rangkap 2 berkop Tiga Putri dibawa kurir.',
-                    'total_boks_pesan' => 40,
-                    'total_boks_bonus' => 0,
-                    'total_tagihan' => 1800000,
-                    'nominal_dp' => 1800000,
-                    'sisa_tagihan' => 0,
-                    'metode_bayar' => 'transfer',
-                    'status_pesanan' => 'siap_kirim',
-                ]),
-                new KateringOrder([
-                    'id_katering' => 4,
-                    'nomor_pesanan' => '#ORD-079',
-                    'nama_pemesan' => 'Bpk. Rahmat',
-                    'nama_paket' => 'Paket Nasi Rendang Spesial & Ayam Gulai',
-                    'tanggal_kirim' => today()->subDay()->toDateString(),
-                    'jam_kirim' => '12:00:00',
-                    'alamat_pengiriman' => 'Perumahan Grand Cikarang Asri Blok C-12',
-                    'metode_antar' => 'Terkirim & Diterima',
-                    'bukti_selesai' => 'Makanan tiba pukul 11.45 WIB, diterima Ibu Rahmat, nota bertanda tangan.',
-                    'total_boks_pesan' => 75,
-                    'total_boks_bonus' => 2,
-                    'total_tagihan' => 2100000,
-                    'nominal_dp' => 2100000,
-                    'sisa_tagihan' => 0,
-                    'metode_bayar' => 'cod',
-                    'status_pesanan' => 'selesai',
-                ]),
-            ]);
-
-            // Pilih data contoh sesuai tab yang aktif
-            $orders = match ($tab) {
-                'terdekat' => $allOrders->where('status_pesanan', '!=', 'selesai')->values(),
-                'selesai' => $allOrders->where('status_pesanan', 'selesai')->values(),
-                'arsip' => collect(),
-                default => $allOrders,
-            };
-
-            return view('admin.katering.index', [
-                'orders' => $orders,
-                'tab' => $tab,
-                'counts' => [
-                    'semua' => $allOrders->count(),
-                    'terdekat' => $allOrders->where('status_pesanan', '!=', 'selesai')->count(),
-                    'selesai' => $allOrders->where('status_pesanan', 'selesai')->count(),
-                    'arsip' => 0,
-                ],
-                'todayOrderCount' => 3,
-                'todayBoxCount' => 210,
-                'totalReceivables' => 2450000,
-            ]);
-        }
-
-        // Ambil data asli dari database jika sudah terisi
         // Pesanan yang dikirim hari ini (kecuali yang diarsipkan)
         $todayOrders = KateringOrder::whereDate('tanggal_kirim', today())
             ->where('status_pesanan', '!=', 'diarsipkan')
