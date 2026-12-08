@@ -86,7 +86,7 @@
 
                 {{-- Chips Single-Select --}}
                 <div class="flex flex-wrap gap-2">
-                    <template x-for="cat in categoryOptions" :key="cat.value">
+                    <template x-for="cat in chipOptions" :key="cat.value">
                         <button
                             type="button"
                             @click="selectCategory(cat.value)"
@@ -139,8 +139,8 @@
                     </label>
                     <span
                         class="text-[11px]"
-                        :class="formData.category === 'lain_lain' ? 'text-rose-600 font-bold' : 'text-stone-400'"
-                        x-text="formData.category === 'lain_lain' ? '*Wajib untuk Lain-lain' : 'Opsional'"
+                        :class="isNoteRequired ? 'text-rose-600 font-bold' : 'text-stone-400'"
+                        x-text="isNoteRequired ? `*Wajib untuk ${selectedCategoryLabel}` : 'Opsional'"
                     ></span>
                 </div>
                 <input

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Expense;
+use App\Services\Keuangan\CashFlowCalculator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -24,11 +25,16 @@ class UpdateExpenseRequest extends FormRequest
      */
     public function rules(): array
     {
+        $expenseId = $this->route('id');
+        $existingCategory = $expenseId
+            ? Expense::whereNull('deleted_at')->whereKey($expenseId)->value('category')
+            : null;
+
         return [
             'category' => [
                 'sometimes',
                 'string',
-                Rule::in(Expense::CATEGORIES),
+                Rule::in(Expense::validCategoryCodes($existingCategory)),
             ],
             'amount' => [
                 'sometimes',
@@ -67,11 +73,12 @@ class UpdateExpenseRequest extends FormRequest
                 return;
             }
 
-            $targetCategory = $this->input('category', $existingExpense->category);
+            $targetCategory = (string) $this->input('category', $existingExpense->category);
             $targetNote = $this->has('note') ? $this->input('note') : $existingExpense->note;
 
-            if ($targetCategory === 'lain_lain' && empty(trim((string) $targetNote))) {
-                $v->errors()->add('note', 'Catatan rincian belanja wajib diisi untuk kategori Lain-lain.');
+            if (Expense::categoryRequiresNote($targetCategory) && empty(trim((string) $targetNote))) {
+                $label = CashFlowCalculator::getCategoryLabel($targetCategory);
+                $v->errors()->add('note', "Catatan rincian belanja wajib diisi untuk kategori {$label}.");
             }
         });
     }

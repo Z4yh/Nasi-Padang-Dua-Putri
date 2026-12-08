@@ -253,14 +253,15 @@
                 },
                 formAmountDisplay: '',
                 formErrors: {},
+                legacyEditingCategory: null,
 
-                categoryOptions: [
-                    { value: 'bahan_pasar', label: 'Bahan Pasar & Daging' },
-                    { value: 'gas_galon', label: 'Gas LPG & Galon' },
-                    { value: 'upah_makan', label: 'Upah / Uang Makan' },
-                    { value: 'listrik_air', label: 'Listrik & Air' },
-                    { value: 'lain_lain', label: 'Lain-lain' }
-                ],
+                categoryOptions: {!! json_encode($categoryOptions ?? [
+                    ['value' => 'bahan_pasar', 'label' => 'Bahan Pasar & Daging', 'group' => 'pasar_subuh', 'requires_note' => false],
+                    ['value' => 'gas_galon', 'label' => 'Gas LPG & Galon', 'group' => 'operasional', 'requires_note' => false],
+                    ['value' => 'upah_makan', 'label' => 'Upah / Uang Makan', 'group' => 'operasional', 'requires_note' => false],
+                    ['value' => 'listrik_air', 'label' => 'Listrik & Air', 'group' => 'operasional', 'requires_note' => false],
+                    ['value' => 'lain_lain', 'label' => 'Lain-lain', 'group' => 'operasional', 'requires_note' => true],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
 
                 // AbortControllers untuk mencegah request race condition
                 summaryAbort: null,
@@ -287,11 +288,33 @@
                     }
                 },
 
+                get chipOptions() {
+                    if (this.legacyEditingCategory && !this.categoryOptions.some(c => c.value === this.legacyEditingCategory.value)) {
+                        return [...this.categoryOptions, this.legacyEditingCategory];
+                    }
+                    return this.categoryOptions;
+                },
+
+                get selectedCategoryObj() {
+                    return this.chipOptions.find(c => c.value === this.formData.category) || null;
+                },
+
+                get isNoteRequired() {
+                    if (this.selectedCategoryObj) {
+                        return Boolean(this.selectedCategoryObj.requires_note);
+                    }
+                    return this.formData.category === 'lain_lain';
+                },
+
+                get selectedCategoryLabel() {
+                    return this.selectedCategoryObj?.label || 'Lain-lain';
+                },
+
                 get isFormValid() {
                     if (!this.formData.amount || this.formData.amount <= 0) return false;
                     if (!this.formData.category) return false;
                     if (!this.formData.fund_source) return false;
-                    if (this.formData.category === 'lain_lain' && (!this.formData.note || !this.formData.note.trim())) {
+                    if (this.isNoteRequired && (!this.formData.note || !this.formData.note.trim())) {
                         return false;
                     }
                     return true;
@@ -472,9 +495,11 @@
                 onAddExpense() {
                     this.isEditMode = false;
                     this.editingExpenseId = null;
+                    this.legacyEditingCategory = null;
                     this.formErrors = {};
+                    const defaultCat = this.categoryOptions[0]?.value || 'bahan_pasar';
                     this.formData = {
-                        category: 'bahan_pasar',
+                        category: defaultCat,
                         amount: 0,
                         note: '',
                         fund_source: 'kas_tunai',
@@ -503,7 +528,17 @@
                     }
 
                     // Kategori mapping
-                    const cat = item.category || 'bahan_pasar';
+                    const cat = item.category || (this.categoryOptions[0]?.value || 'bahan_pasar');
+                    if (!this.categoryOptions.some(c => c.value === cat)) {
+                        const rawLabel = (item.subtitle ? item.subtitle.split(' • ')[0] : cat);
+                        this.legacyEditingCategory = {
+                            value: cat,
+                            label: `${rawLabel} (Nonaktif)`,
+                            requires_note: cat === 'lain_lain'
+                        };
+                    } else {
+                        this.legacyEditingCategory = null;
+                    }
                     const fund = item.fund_source || (item.method === 'transfer' ? 'transfer_bank' : 'kas_tunai');
                     const amt = parseInt(item.amount, 10) || 0;
 
@@ -582,8 +617,8 @@
                         this.formErrors.amount = 'Nominal pengeluaran harus lebih dari 0.';
                         return;
                     }
-                    if (this.formData.category === 'lain_lain' && (!this.formData.note || !this.formData.note.trim())) {
-                        this.formErrors.note = 'Keterangan rincian belanja wajib diisi untuk kategori Lain-lain.';
+                    if (this.isNoteRequired && (!this.formData.note || !this.formData.note.trim())) {
+                        this.formErrors.note = `Keterangan rincian belanja wajib diisi untuk kategori ${this.selectedCategoryLabel}.`;
                         return;
                     }
 

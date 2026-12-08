@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\KategoriMenuController;
+use App\Http\Controllers\KategoriPengeluaranController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/profile/send-email-otp', [ProfileController::class, 'sendEmailOtp'])->name('profile.send-email-otp');
+    Route::put('/profile/email-otp', [ProfileController::class, 'updateEmailWithOtp'])->name('profile.email.otp');
     Route::post('/profile/send-otp', [ProfileController::class, 'sendOtp'])->name('profile.send-otp');
     Route::put('/profile/password-otp', [ProfileController::class, 'updatePasswordWithOtp'])->name('profile.password.otp');
 });
@@ -39,8 +42,10 @@ Route::middleware('auth')->group(function () {
 // 3. RUTE KHUSUS ADMIN / PENJUAL & SUPER ADMIN (Middleware: role:penjual,super_admin)
 // =========================================================================
 Route::middleware(['auth', 'role:penjual,super_admin'])->group(function () {
-    // Katalog & Kategori Menu
+    // Katalog, Kategori Menu & Kategori Catat Pengeluaran (Master Data)
     Route::resource('kategori-menu', KategoriMenuController::class)->except(['show']);
+    Route::patch('kategori-pengeluaran/{kategori_pengeluaran}/toggle-status', [KategoriPengeluaranController::class, 'toggleStatus'])->name('kategori-pengeluaran.toggle-status');
+    Route::resource('kategori-pengeluaran', KategoriPengeluaranController::class)->except(['index', 'show']);
     Route::patch('menu/{menu}/toggle-status', [MenuController::class, 'toggleStatus'])->name('menu.toggle-status');
     Route::resource('menu', MenuController::class)->except(['index', 'show']);
 
