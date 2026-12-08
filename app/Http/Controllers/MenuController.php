@@ -17,7 +17,7 @@ class MenuController extends Controller
 {
     /**
      * Tampilkan katalog menu.
-     * Jika diakses oleh staff (penjual / super_admin) dan tidak dalam mode preview publik, tampilkan tabel manajemen menu.
+     * Jika diakses oleh staff (admin / super_admin) dan tidak dalam mode preview publik, tampilkan tabel manajemen menu.
      * Jika diakses oleh pengunjung/guest (atau staff dengan query ?view=public), tampilkan halaman katalog publik.
      */
     public function index(Request $request): View
@@ -26,10 +26,10 @@ class MenuController extends Controller
         $kategoriId = $request->query('id_kategori_menu');
         $statusStok = $request->query('status_stok');
 
-        $isStaff = Auth::check() && in_array(Auth::user()->role, ['penjual', 'super_admin']);
+        $isStaff = Auth::check() && in_array(Auth::user()->role, ['admin', 'super_admin']);
         $wantsPublic = $request->query('view') === 'public';
 
-        // Tampilan Admin / Penjual (Tabel Manajemen Menu)
+        // Tampilan Admin / Super Admin (Tabel Manajemen Menu)
         if ($isStaff && ! $wantsPublic) {
             $menuList = Menu::with('kategori')
                 ->when($search, function ($query, $search) {

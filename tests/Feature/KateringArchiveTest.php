@@ -15,16 +15,14 @@ class KateringArchiveTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
-    protected User $penjual;
-    protected User $pelanggan;
+    protected User $kasirAdmin;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->admin = User::factory()->create(['role' => 'super_admin']);
-        $this->penjual = User::factory()->create(['role' => 'penjual']);
-        $this->pelanggan = User::factory()->create(['role' => 'pelanggan']);
+        $this->kasirAdmin = User::factory()->create(['role' => 'admin']);
     }
 
     protected function createOrder(array $overrides = []): KateringOrder
@@ -75,8 +73,8 @@ class KateringArchiveTest extends TestCase
             ->assertStatus(200)
             ->assertDontSee('Ibu Kartini');
 
-        // 2. Arsipkan via PATCH /katering/{id}/archive
-        $archiveResponse = $this->actingAs($this->penjual)
+        // 2. Arsipkan via PATCH /katering/{id}/archive oleh role admin
+        $archiveResponse = $this->actingAs($this->kasirAdmin)
             ->from(route('katering.index'))
             ->patch(route('katering.archive', $order));
 
@@ -247,15 +245,19 @@ class KateringArchiveTest extends TestCase
             ->assertJsonPath('in_breakdown.catering', 2300000);
     }
 
-    public function test_pelanggan_cannot_archive_or_restore_order(): void
+    public function test_non_staff_or_guest_cannot_archive_or_restore_order(): void
     {
         $order = $this->createOrder(['status_pesanan' => 'selesai']);
+        $nonStaff = (new User())->forceFill(['id_user' => 999, 'nama_lengkap' => 'Non Staff', 'role' => 'tamu', 'status_aktif' => 1]);
 
-        $this->actingAs($this->pelanggan)
+        $this->patch(route('katering.archive', $order))
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($nonStaff)
             ->patch(route('katering.archive', $order))
             ->assertStatus(403);
 
-        $this->actingAs($this->pelanggan)
+        $this->actingAs($nonStaff)
             ->patch(route('katering.restore', $order))
             ->assertStatus(403);
     }

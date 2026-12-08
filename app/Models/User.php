@@ -59,9 +59,9 @@ class User extends Authenticatable
                 $user->username = $username;
             }
 
-            // Default role diarahkan ke 'penjual' sesuai enum database
+            // Default role diarahkan ke 'admin' sesuai enum database
             if (empty($user->role)) {
-                $user->role = 'penjual';
+                $user->role = 'admin';
             }
 
             if (!isset($user->status_aktif)) {
@@ -78,9 +78,9 @@ class User extends Authenticatable
         return $this->role === 'super_admin';
     }
 
-    public function isPenjual(): bool
+    public function isAdmin(): bool
     {
-        return $this->role === 'penjual';
+        return $this->role === 'admin';
     }
 
     /**

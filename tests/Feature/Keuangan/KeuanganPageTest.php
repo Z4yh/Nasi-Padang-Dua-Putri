@@ -11,7 +11,8 @@ class KeuanganPageTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
-    protected User $pelanggan;
+    protected User $staffAdmin;
+    protected User $nonStaff;
 
     protected function setUp(): void
     {
@@ -21,15 +22,22 @@ class KeuanganPageTest extends TestCase
             'role' => 'super_admin',
         ]);
 
-        $this->pelanggan = User::factory()->create([
-            'role' => 'pelanggan',
+        $this->staffAdmin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $this->nonStaff = (new User())->forceFill([
+            'id_user' => 999,
+            'nama_lengkap' => 'Non Staff',
+            'role' => 'tamu',
+            'status_aktif' => 1,
         ]);
     }
 
     /**
      * Kriteria 1: Proteksi rute halaman Keuangan.
      * - Belum login -> redirect ke login (302).
-     * - Non-admin (pelanggan) -> 403 dengan pesan 'Tidak punya akses'.
+     * - Non-admin -> 403 dengan pesan 'Tidak punya akses'.
      * - Admin / super_admin -> 200 OK.
      */
     public function test_keuangan_page_access_control(): void
@@ -37,12 +45,13 @@ class KeuanganPageTest extends TestCase
         // 1. Unauthenticated -> redirect ke login
         $this->get('/keuangan')->assertRedirect(route('login'));
 
-        // 2. Non-admin (pelanggan) -> 403
-        $responseForbidden = $this->actingAs($this->pelanggan)->get('/keuangan');
+        // 2. Non-admin -> 403
+        $responseForbidden = $this->actingAs($this->nonStaff)->get('/keuangan');
         $responseForbidden->assertStatus(403);
         $this->assertStringContainsString('Tidak punya akses', $responseForbidden->getContent());
 
-        // 3. Admin -> 200 OK
+        // 3. Admin & Super Admin -> 200 OK
+        $this->actingAs($this->staffAdmin)->get('/keuangan')->assertStatus(200);
         $responseOk = $this->actingAs($this->admin)->get('/keuangan');
         $responseOk->assertStatus(200);
     }

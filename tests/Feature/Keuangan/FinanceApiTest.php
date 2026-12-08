@@ -16,7 +16,8 @@ class FinanceApiTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
-    protected User $pelanggan;
+    protected User $staffAdmin;
+    protected User $nonStaff;
 
     protected function setUp(): void
     {
@@ -26,13 +27,20 @@ class FinanceApiTest extends TestCase
             'role' => 'super_admin',
         ]);
 
-        $this->pelanggan = User::factory()->create([
-            'role' => 'pelanggan',
+        $this->staffAdmin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $this->nonStaff = (new User())->forceFill([
+            'id_user' => 999,
+            'nama_lengkap' => 'Non Staff',
+            'role' => 'tamu',
+            'status_aktif' => 1,
         ]);
     }
 
     /**
-     * Kriteria 1: Tanpa login -> 401, non-admin (pelanggan) -> 403 ("Tidak punya akses").
+     * Kriteria 1: Tanpa login -> 401, non-admin -> 403 ("Tidak punya akses").
      */
     public function test_auth_and_role_access(): void
     {
@@ -43,16 +51,16 @@ class FinanceApiTest extends TestCase
         $this->patchJson('/api/finance/expenses/1', [])->assertStatus(401);
         $this->deleteJson('/api/finance/expenses/1')->assertStatus(401);
 
-        // 2. Non-admin (pelanggan) -> 403 dengan pesan 'Tidak punya akses'
-        $resSummary = $this->actingAs($this->pelanggan)->getJson('/api/finance/summary');
+        // 2. Non-admin -> 403 dengan pesan 'Tidak punya akses'
+        $resSummary = $this->actingAs($this->nonStaff)->getJson('/api/finance/summary');
         $resSummary->assertStatus(403);
         $this->assertStringContainsString('Tidak punya akses', $resSummary->json('message'));
 
-        $resEntries = $this->actingAs($this->pelanggan)->getJson('/api/finance/entries');
+        $resEntries = $this->actingAs($this->nonStaff)->getJson('/api/finance/entries');
         $resEntries->assertStatus(403);
         $this->assertStringContainsString('Tidak punya akses', $resEntries->json('message'));
 
-        $resPost = $this->actingAs($this->pelanggan)->postJson('/api/finance/expenses', [
+        $resPost = $this->actingAs($this->nonStaff)->postJson('/api/finance/expenses', [
             'category' => 'bahan_pasar',
             'amount' => 50000,
             'fund_source' => 'kas_tunai',
@@ -60,7 +68,8 @@ class FinanceApiTest extends TestCase
         $resPost->assertStatus(403);
         $this->assertStringContainsString('Tidak punya akses', $resPost->json('message'));
 
-        // 3. Admin (penjual / super_admin) -> 200
+        // 3. Admin (admin & super_admin) -> 200
+        $this->actingAs($this->staffAdmin)->getJson('/api/finance/summary')->assertStatus(200);
         $this->actingAs($this->admin)->getJson('/api/finance/summary')->assertStatus(200);
     }
 

@@ -21,7 +21,7 @@ class PengeluaranFactory extends Factory
      */
     public function definition(): array
     {
-        $user = User::whereIn('role', ['super_admin', 'penjual'])->first();
+        $user = User::whereIn('role', ['super_admin', 'admin'])->first();
         $kategori = KategoriPengeluaran::first();
 
         return [
