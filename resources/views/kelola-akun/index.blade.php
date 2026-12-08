@@ -8,7 +8,7 @@
                 nama_lengkap: '',
                 username: '',
                 email: '',
-                role: 'penjual',
+                role: 'admin',
                 actionUrl: ''
             },
             openEdit(user) {
@@ -116,7 +116,7 @@
                                             {{ $pending->nama_lengkap }}
                                         </h3>
                                         <p class="text-xs text-stone-500">
-                                            {{ $pending->role === 'super_admin' ? 'Super Admin' : 'Admin / Penjual' }}
+                                            {{ $pending->role === 'super_admin' ? 'Super Admin' : 'Admin' }}
                                         </p>
                                     </div>
                                 </div>
@@ -219,7 +219,7 @@
                                     @endif
                                 </h3>
                                 <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-[#F7F3ED] text-stone-600 text-[11px] font-semibold">
-                                    {{ $user->isSuperAdmin() ? 'Super Admin' : 'Admin / Penjual' }}
+                                    {{ $user->isSuperAdmin() ? 'Super Admin' : 'Admin' }}
                                 </span>
                             </div>
                         </div>
@@ -311,7 +311,7 @@
                                         {{ $inactive->nama_lengkap }}
                                     </h3>
                                     <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-stone-100 text-stone-500 text-[11px] font-semibold">
-                                        {{ $inactive->isSuperAdmin() ? 'Super Admin' : 'Admin / Penjual' }}
+                                        {{ $inactive->isSuperAdmin() ? 'Super Admin' : 'Admin' }}
                                     </span>
                                 </div>
                             </div>
@@ -397,7 +397,7 @@
                     <div>
                         <label class="block text-xs font-bold text-stone-700 mb-1">Peran / Role *</label>
                         <select name="role" class="w-full px-3.5 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
-                            <option value="penjual">Admin / Penjual</option>
+                            <option value="admin">Admin</option>
                             <option value="super_admin">Super Admin</option>
                         </select>
                     </div>
@@ -451,7 +451,7 @@
                     <div>
                         <label class="block text-xs font-bold text-stone-700 mb-1">Peran / Role *</label>
                         <select name="role" x-model="editUser.role" class="w-full px-3.5 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
-                            <option value="penjual">Admin / Penjual</option>
+                            <option value="admin">Admin</option>
                             <option value="super_admin">Super Admin</option>
                         </select>
                     </div>

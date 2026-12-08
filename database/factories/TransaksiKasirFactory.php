@@ -20,7 +20,7 @@ class TransaksiKasirFactory extends Factory
      */
     public function definition(): array
     {
-        $penjual = User::where('role', 'penjual')->first();
+        $admin = User::where('role', 'admin')->first();
         $subtotal = fake()->randomElement([20000, 25000, 35000, 50000, 75000]);
         $metode = fake()->randomElement(['tunai', 'qris', 'transfer']);
         $totalBayar = $subtotal;
@@ -36,7 +36,7 @@ class TransaksiKasirFactory extends Factory
 
         return [
             'nomor_transaksi' => 'TP-' . now()->format('Ymd') . '-' . fake()->unique()->numerify('####'),
-            'id_user' => $penjual?->id_user ?? 2,
+            'id_user' => $admin?->id_user ?? 2,
             'metode_pembayaran' => $metode,
             'subtotal' => $subtotal,
             'total_bayar' => $totalBayar,

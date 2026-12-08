@@ -56,7 +56,7 @@ class RegisteredUserController extends Controller
             'username' => $validated['username'],
             'email' => $email,
             'password' => Hash::make($validated['password']),
-            'role' => 'penjual', // Mendaftar sebagai akun pengelola/penjual
+            'role' => 'admin', // Mendaftar sebagai akun pengelola/admin
             'status_aktif' => 0, // Menunggu persetujuan (ACC) Super Admin
         ]);
 

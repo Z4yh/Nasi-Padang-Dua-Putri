@@ -20,7 +20,7 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected User $penjual;
+    protected User $admin;
     protected User $superAdmin;
     protected Menu $rendang;
     protected Menu $ayamPop;
@@ -30,9 +30,9 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
     {
         parent::setUp();
 
-        $this->penjual = User::factory()->create([
+        $this->admin = User::factory()->create([
             'nama_lengkap' => 'Budi Kasir',
-            'role' => 'penjual',
+            'role' => 'admin',
             'status_aktif' => 1,
         ]);
 
@@ -69,7 +69,7 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
 
     public function test_cash_payment_marks_order_lunas_and_prevents_double_payment_or_edit(): void
     {
-        $draft = $this->service->createDraft($this->penjual, [
+        $draft = $this->service->createDraft($this->admin, [
             'tipe' => PosOrder::TIPE_BUNGKUS,
             'nama_pelanggan' => 'Mas Joko',
             'catatan' => 'Kuah gulai dipisah',
@@ -79,7 +79,7 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
             ['id_menu' => $this->ayamPop->id_menu, 'qty' => 1], // 22.000 => Total 72.000
         ]);
 
-        $response = $this->actingAs($this->penjual)
+        $response = $this->actingAs($this->admin)
             ->postJson(route('kasir.orders.pay', $draft->id_pos), [
                 'uang_diterima' => 100000,
             ]);
@@ -97,14 +97,14 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
         $this->assertNotNull($draft->dibayar_at);
 
         // Tidak boleh bayar ulang
-        $this->actingAs($this->penjual)
+        $this->actingAs($this->admin)
             ->postJson(route('kasir.orders.pay', $draft->id_pos), [
                 'uang_diterima' => 100000,
             ])
             ->assertStatus(422);
 
         // Tidak boleh ubah item setelah lunas
-        $this->actingAs($this->penjual)
+        $this->actingAs($this->admin)
             ->putJson(route('kasir.orders.items', $draft->id_pos), [
                 'items' => [['id_menu' => $this->rendang->id_menu, 'qty' => 1]],
             ])
@@ -113,12 +113,12 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
 
     public function test_cash_payment_rejects_insufficient_cash(): void
     {
-        $draft = $this->service->createDraft($this->penjual);
+        $draft = $this->service->createDraft($this->admin);
         $this->service->syncItems($draft, [
             ['id_menu' => $this->rendang->id_menu, 'qty' => 2], // 50.000
         ]);
 
-        $this->actingAs($this->penjual)
+        $this->actingAs($this->admin)
             ->postJson(route('kasir.orders.pay', $draft->id_pos), [
                 'uang_diterima' => 40000,
             ])
@@ -129,7 +129,7 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
 
     public function test_receipt_displays_all_required_fields_and_copy_badge(): void
     {
-        $draft = $this->service->createDraft($this->penjual, [
+        $draft = $this->service->createDraft($this->admin, [
             'tipe' => PosOrder::TIPE_MAKAN_SINI,
             'nama_pelanggan' => 'Ibu Sari',
             'no_meja' => '04',
@@ -138,9 +138,9 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
         $this->service->syncItems($draft, [
             ['id_menu' => $this->rendang->id_menu, 'qty' => 2],
         ]);
-        $paid = $this->service->payCash($draft, $this->penjual, 60000);
+        $paid = $this->service->payCash($draft, $this->admin, 60000);
 
-        $resOriginal = $this->actingAs($this->penjual)
+        $resOriginal = $this->actingAs($this->admin)
             ->get(route('kasir.orders.receipt', ['posOrder' => $paid->id_pos, 'copy' => 0]));
 
         $resOriginal->assertOk()
@@ -160,7 +160,7 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
             ->assertSee('Terima kasih')
             ->assertDontSee('>SALINAN<', false);
 
-        $resCopy = $this->actingAs($this->penjual)
+        $resCopy = $this->actingAs($this->admin)
             ->get(route('kasir.orders.receipt', ['posOrder' => $paid->id_pos, 'copy' => 1]));
 
         $resCopy->assertOk()->assertSee('SALINAN');
@@ -168,14 +168,14 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
 
     public function test_only_super_admin_can_void_lunas_order_with_reason(): void
     {
-        $draft = $this->service->createDraft($this->penjual);
+        $draft = $this->service->createDraft($this->admin);
         $this->service->syncItems($draft, [
             ['id_menu' => $this->rendang->id_menu, 'qty' => 1],
         ]);
-        $paid = $this->service->payCash($draft, $this->penjual, 30000);
+        $paid = $this->service->payCash($draft, $this->admin, 30000);
 
-        // Penjual ditolak void (403)
-        $this->actingAs($this->penjual)
+        // Admin ditolak void (403)
+        $this->actingAs($this->admin)
             ->postJson(route('kasir.orders.void', $paid->id_pos), [
                 'void_alasan' => 'Salah input',
             ])
@@ -203,24 +203,24 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
     public function test_finance_adapter_and_cash_flow_service_only_include_lunas_orders(): void
     {
         // 1. Order Lunas (masuk laporan)
-        $d1 = $this->service->createDraft($this->penjual);
+        $d1 = $this->service->createDraft($this->admin);
         $this->service->syncItems($d1, [['id_menu' => $this->rendang->id_menu, 'qty' => 2]]);
-        $lunas = $this->service->payCash($d1, $this->penjual, 50000);
+        $lunas = $this->service->payCash($d1, $this->admin, 50000);
 
         // 2. Order Void (tidak masuk laporan)
-        $d2 = $this->service->createDraft($this->penjual);
+        $d2 = $this->service->createDraft($this->admin);
         $this->service->syncItems($d2, [['id_menu' => $this->ayamPop->id_menu, 'qty' => 1]]);
-        $paidThenVoid = $this->service->payCash($d2, $this->penjual, 25000);
+        $paidThenVoid = $this->service->payCash($d2, $this->admin, 25000);
         $this->service->voidOrder($paidThenVoid, $this->superAdmin, 'Salah tekan');
 
         // 3. Order Pending (tidak masuk laporan)
-        $d3 = $this->service->createDraft($this->penjual);
+        $d3 = $this->service->createDraft($this->admin);
         $this->service->syncItems($d3, [['id_menu' => $this->rendang->id_menu, 'qty' => 1]]);
         $this->service->markPending($d3);
 
         // 4. Order Batal (tidak masuk laporan)
-        $d4 = $this->service->createDraft($this->penjual);
-        $this->service->cancelOrder($d4, $this->penjual, 'Batal');
+        $d4 = $this->service->createDraft($this->admin);
+        $this->service->cancelOrder($d4, $this->admin, 'Batal');
 
         $range = CashFlowPeriodHelper::getPeriodRange('day', Carbon::now(CashFlowPeriodHelper::TIMEZONE));
         $adapter = new PosFinanceAdapter();
@@ -248,9 +248,9 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
     {
         Storage::fake('public');
 
-        // 1. Penjual tidak boleh upload QRIS di Master Data (403)
+        // 1. Admin tidak boleh upload QRIS di Master Data (403)
         $fakeImage = UploadedFile::fake()->image('qris-baru.png', 300, 300);
-        $this->actingAs($this->penjual)
+        $this->actingAs($this->admin)
             ->post(route('master-data.qris.update'), ['qris_image' => $fakeImage])
             ->assertStatus(403);
 
@@ -260,12 +260,12 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
             ->assertRedirect(route('kategori-menu.index'));
 
         // 3. Kasir bayar menggunakan QRIS statis tanpa input uang diterima
-        $draft = $this->service->createDraft($this->penjual);
+        $draft = $this->service->createDraft($this->admin);
         $this->service->syncItems($draft, [
             ['id_menu' => $this->rendang->id_menu, 'qty' => 2], // 50.000
         ]);
 
-        $resPay = $this->actingAs($this->penjual)
+        $resPay = $this->actingAs($this->admin)
             ->postJson(route('kasir.orders.pay', $draft->id_pos), [
                 'metode_bayar' => 'qris',
             ]);
@@ -277,7 +277,7 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
             ->assertJsonPath('paid_order.kembalian', 0);
 
         // 4. Struk menampilkan QRIS
-        $this->actingAs($this->penjual)
+        $this->actingAs($this->admin)
             ->get(route('kasir.orders.receipt', ['posOrder' => $draft->id_pos, 'copy' => 0]))
             ->assertOk()
             ->assertSee('QRIS');

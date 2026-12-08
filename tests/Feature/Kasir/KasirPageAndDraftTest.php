@@ -16,7 +16,7 @@ class KasirPageAndDraftTest extends TestCase
     protected User $kasir;
     protected User $kasirLain;
     protected User $superAdmin;
-    protected User $pelanggan;
+    protected User $nonStaff;
     protected Menu $menuRendang;
     protected Menu $menuAyamPop;
     protected Menu $menuHabis;
@@ -25,12 +25,12 @@ class KasirPageAndDraftTest extends TestCase
     {
         parent::setUp();
 
-        // penjual = Admin / Pengelola (Kasir staf)
-        $this->kasir = User::factory()->create(['role' => 'penjual', 'nama_lengkap' => 'Budi']);
-        $this->kasirLain = User::factory()->create(['role' => 'penjual', 'nama_lengkap' => 'Siti']);
-        // super_admin = Super Admin (Admin di PRD)
+        // admin = Admin / Pengelola (Kasir staf)
+        $this->kasir = User::factory()->create(['role' => 'admin', 'nama_lengkap' => 'Budi']);
+        $this->kasirLain = User::factory()->create(['role' => 'admin', 'nama_lengkap' => 'Siti']);
+        // super_admin = Super Admin (Pemilik)
         $this->superAdmin = User::factory()->create(['role' => 'super_admin', 'nama_lengkap' => 'Pemilik']);
-        $this->pelanggan = User::factory()->create(['role' => 'pelanggan']);
+        $this->nonStaff = (new User())->forceFill(['id_user' => 999, 'nama_lengkap' => 'Non Staff', 'role' => 'tamu', 'status_aktif' => 1]);
 
         $katNasi = KategoriMenu::create([
             'nama_kategori' => 'Paket Nasi',
@@ -73,7 +73,7 @@ class KasirPageAndDraftTest extends TestCase
     {
         $this->get('/kasir')->assertRedirect(route('login'));
 
-        $forbidden = $this->actingAs($this->pelanggan)->get('/kasir');
+        $forbidden = $this->actingAs($this->nonStaff)->get('/kasir');
         $forbidden->assertStatus(403);
         $this->assertStringContainsString('Tidak punya akses', $forbidden->getContent());
 
@@ -296,7 +296,7 @@ class KasirPageAndDraftTest extends TestCase
                 ],
             ]);
 
-        // Penjual tidak boleh memberi diskon
+        // Admin tidak boleh memberi diskon
         $this->actingAs($this->kasir)
             ->patchJson(route('kasir.orders.discount', $draft), [
                 'mode' => 'nominal',
@@ -305,7 +305,7 @@ class KasirPageAndDraftTest extends TestCase
             ])
             ->assertStatus(403);
 
-        // Penjual lain tidak boleh mengakses/mengubah order milik Budi
+        // Admin lain tidak boleh mengakses/mengubah order milik Budi
         $this->actingAs($this->kasirLain)
             ->patchJson(route('kasir.orders.update', $draft), [
                 'nama_pelanggan' => 'Bajak Order',

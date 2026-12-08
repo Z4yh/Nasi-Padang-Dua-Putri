@@ -9,42 +9,32 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // 1. Akun Super Admin
-        User::updateOrCreate(
-            ['email' => 'superadmin@tigaputri.com'],
-            [
-                'nama_lengkap' => 'Super Administrator',
-                'username'     => 'superadmin',
-                'password'     => Hash::make('password'),
-                'role'         => 'super_admin',
-                'status_aktif' => 1,
-            ]
+        // 1. Akun Super Admin (dari .env)
+        $this->buatAkun(
+            env('SEED_SUPERADMIN_EMAIL'),
+            env('SEED_SUPERADMIN_PASSWORD'),
+            'Super Administrator',
+            'superadmin',
+            'super_admin'
         );
 
-        // 2. Akun Penjual / Kasir
-        User::updateOrCreate(
-            ['email' => 'penjual@tigaputri.com'],
-            [
-                'nama_lengkap' => 'Kasir Penjual',
-                'username'     => 'penjual',
-                'password'     => Hash::make('password'),
-                'role'         => 'penjual',
-                'status_aktif' => 1,
-            ]
+        // 2. Akun Admin (dari .env)
+        $this->buatAkun(
+            env('SEED_ADMIN_EMAIL'),
+            env('SEED_ADMIN_PASSWORD'),
+            'Administrator',
+            'admin',
+            'admin'
         );
 
-        // 4. Default Pengaturan Katering
+        // 3. Default Pengaturan Katering
         SettingKatering::updateOrCreate(
             ['id_setting_katering' => 1],
             [
@@ -54,86 +44,63 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 5. Sample Data Master Kategori & Menu Awal
+        // 4. Master Kategori & Menu Awal
         $lauk = KategoriMenu::updateOrCreate(
             ['slug_kategori' => 'lauk-pauk-utama'],
-            [
-                'nama_kategori' => 'Lauk Pauk Utama',
-                'urutan'        => 1,
-            ]
+            ['nama_kategori' => 'Lauk Pauk Utama', 'urutan' => 1]
         );
-
         $sayur = KategoriMenu::updateOrCreate(
             ['slug_kategori' => 'sayuran-dan-kuah'],
-            [
-                'nama_kategori' => 'Sayuran & Kuah',
-                'urutan'        => 2,
-            ]
+            ['nama_kategori' => 'Sayuran & Kuah', 'urutan' => 2]
         );
-
         $minum = KategoriMenu::updateOrCreate(
             ['slug_kategori' => 'minuman-dan-es'],
-            [
-                'nama_kategori' => 'Minuman & Es',
-                'urutan'        => 3,
-            ]
+            ['nama_kategori' => 'Minuman & Es', 'urutan' => 3]
         );
 
-        Menu::updateOrCreate(
-            ['slug_menu' => 'rendang-daging-sapi-spesial'],
+        $menus = [
+            ['rendang-daging-sapi-spesial', $lauk, 'Rendang Daging Sapi Spesial', 25000, 'Daging sapi pilihan dimasak empuk dengan racikan bumbu rempah kelapa khas Minang asli.'],
+            ['ayam-pop-khas-tiga-putri', $lauk, 'Ayam Pop Khas Tiga Putri', 20000, 'Ayam kampung gurih dan lembut dengan sajian sambal tomat khas ayam pop.'],
+            ['gulai-tunjang-kikil', $lauk, 'Gulai Tunjang Kikil', 28000, 'Kikil tunjang lembut dengan kuah gulai kental kuning beraroma sedap.'],
+            ['gulai-daun-singkong', $sayur, 'Gulai Daun Singkong', 6000, 'Daun singkong muda berpadu kuah santan gurih.'],
+            ['es-teh-manis-padang', $minum, 'Es Teh Manis Padang', 5000, 'Teh wangi pekat khas seduhan rumah makan Padang dingin menyegarkan.'],
+        ];
+
+        foreach ($menus as [$slug, $kategori, $nama, $harga, $deskripsi]) {
+            Menu::updateOrCreate(
+                ['slug_menu' => $slug],
+                [
+                    'id_kategori_menu' => $kategori->id_kategori_menu,
+                    'nama_menu'        => $nama,
+                    'harga'            => $harga,
+                    'deskripsi'        => $deskripsi,
+                    'status_stok'      => 'tersedia',
+                ]
+            );
+        }
+
+        // 5. Data dummy hanya untuk lokal/testing, tidak di production
+        if (! app()->environment('production')) {
+            $this->call(DummyDataSeeder::class);
+        }
+    }
+
+    private function buatAkun(?string $email, ?string $password, string $nama, string $username, string $role): void
+    {
+        if (! $email || ! $password) {
+            $this->command?->warn("Akun {$role} dilewati: email/password belum diisi di .env");
+            return;
+        }
+
+        User::updateOrCreate(
+            ['email' => $email],
             [
-                'id_kategori_menu' => $lauk->id_kategori_menu,
-                'nama_menu'        => 'Rendang Daging Sapi Spesial',
-                'harga'            => 25000,
-                'deskripsi'        => 'Daging sapi pilihan dimasak empuk dengan racikan bumbu rempah kelapa khas Minang asli.',
-                'status_stok'      => 'tersedia',
+                'nama_lengkap' => $nama,
+                'username'     => $username,
+                'password'     => Hash::make($password),
+                'role'         => $role,
+                'status_aktif' => 1,
             ]
         );
-
-        Menu::updateOrCreate(
-            ['slug_menu' => 'ayam-pop-khas-tiga-putri'],
-            [
-                'id_kategori_menu' => $lauk->id_kategori_menu,
-                'nama_menu'        => 'Ayam Pop Khas Tiga Putri',
-                'harga'            => 20000,
-                'deskripsi'        => 'Ayam kampung gurih dan lembut dengan sajian sambal tomat khas ayam pop.',
-                'status_stok'      => 'tersedia',
-            ]
-        );
-
-        Menu::updateOrCreate(
-            ['slug_menu' => 'gulai-tunjang-kikil'],
-            [
-                'id_kategori_menu' => $lauk->id_kategori_menu,
-                'nama_menu'        => 'Gulai Tunjang Kikil',
-                'harga'            => 28000,
-                'deskripsi'        => 'Kikil tunjang lembut dengan kuah gulai kental kuning beraroma sedap.',
-                'status_stok'      => 'tersedia',
-            ]
-        );
-
-        Menu::updateOrCreate(
-            ['slug_menu' => 'gulai-daun-singkong'],
-            [
-                'id_kategori_menu' => $sayur->id_kategori_menu,
-                'nama_menu'        => 'Gulai Daun Singkong',
-                'harga'            => 6000,
-                'deskripsi'        => 'Daun singkong muda berpadu kuah santan gurih.',
-                'status_stok'      => 'tersedia',
-            ]
-        );
-
-        Menu::updateOrCreate(
-            ['slug_menu' => 'es-teh-manis-padang'],
-            [
-                'id_kategori_menu' => $minum->id_kategori_menu,
-                'nama_menu'        => 'Es Teh Manis Padang',
-                'harga'            => 5000,
-                'deskripsi'        => 'Teh wangi pekat khas seduhan rumah makan Padang dingin menyegarkan.',
-                'status_stok'      => 'tersedia',
-            ]
-        );
-
-        $this->call(DummyDataSeeder::class);
     }
 }

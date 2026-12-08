@@ -318,10 +318,10 @@ class KateringController extends Controller
 
     public function updateStatus(Request $request, KateringOrder $kateringOrder): RedirectResponse
     {
-        // 1. Otorisasi: Hanya Kasir (penjual) dan Pemilik (super_admin) yang boleh mengubah status
+        // 1. Otorisasi: Hanya Admin dan Pemilik (super_admin) yang boleh mengubah status
         $user = auth()->user();
-        if (! $user || (! $user->isPenjual() && ! $user->isSuperAdmin())) {
-            abort(403, 'Akses ditolak. Hanya Kasir dan Pemilik yang dapat mengubah status pesanan.');
+        if (! $user || (! $user->isAdmin() && ! $user->isSuperAdmin())) {
+            abort(403, 'Akses ditolak. Hanya Admin dan Pemilik yang dapat mengubah status pesanan.');
         }
 
         // 2. Ambil daftar status yang diizinkan dari model KateringOrder

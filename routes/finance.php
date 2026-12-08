@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Endpoint untuk Laporan Arus Kas, Ringkasan, Riwayat, dan CRUD Pengeluaran.
-| Dilindungi autentikasi dan otorisasi khusus peran Admin (penjual & super_admin).
+| Dilindungi autentikasi dan otorisasi khusus peran Admin (admin & super_admin).
 |
 */
 
 Route::prefix('api/finance')
     ->name('api.finance.')
-    ->middleware(['web', 'auth', 'role:admin'])
+    ->middleware(['web', 'auth', 'role:admin,super_admin'])
     ->group(function () {
         Route::get('/summary', [FinanceController::class, 'summary'])->name('summary');
         Route::get('/entries', [FinanceController::class, 'entries'])->name('entries');

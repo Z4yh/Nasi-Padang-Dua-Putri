@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('username', 50)->unique();
             $table->string('email', 100)->unique();
             $table->string('password');
-            $table->enum('role', ['super_admin', 'penjual', 'pelanggan'])->default('pelanggan');
+            $table->enum('role', ['super_admin', 'admin'])->default('admin');
             $table->tinyInteger('status_aktif')->default(1);
             $table->rememberToken();
             $table->timestamps();

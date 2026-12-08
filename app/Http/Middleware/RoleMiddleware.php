@@ -26,19 +26,8 @@ class RoleMiddleware
 
         $userRole = $request->user()->role;
 
-        // 2. Normalisasi alias role (misal: 'admin' mencakup 'penjual' & 'super_admin')
-        $allowedRoles = [];
-        foreach ($roles as $role) {
-            if ($role === 'admin') {
-                $allowedRoles[] = 'penjual';
-                $allowedRoles[] = 'super_admin';
-            } else {
-                $allowedRoles[] = $role;
-            }
-        }
-
-        // 3. Periksa apakah role pengguna cocok
-        if (! in_array($userRole, $allowedRoles, true)) {
+        // 2. Periksa apakah role pengguna cocok dengan daftar role yang diizinkan
+        if (! in_array($userRole, $roles, true)) {
             abort(403, 'Tidak punya akses');
         }
 

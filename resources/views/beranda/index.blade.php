@@ -1,25 +1,5 @@
 <x-app-layout>
-    @if (Auth::user()->role === 'pelanggan')
-        {{-- ==================================================================== --}}
-        {{-- TAMPILAN DASHBOARD PELANGGAN                                          --}}
-        {{-- ==================================================================== --}}
-        <x-slot name="header">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Dashboard') }}
-            </h2>
-        </x-slot>
-
-        <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                    <div class="p-6 text-gray-900">
-                        {{ __("You're logged in!") }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    @elseif (isset($title) || (!request()->routeIs('dashboard') && !request()->routeIs('admin.dashboard')))
+    @if (isset($title) || (!request()->routeIs('dashboard') && !request()->routeIs('admin.dashboard')))
         {{-- ==================================================================== --}}
         {{-- TAMPILAN KERANGKA PLACEHOLDER (KASIR, KEUANGAN, CMS, KELOLA AKUN)    --}}
         {{-- Agar halaman menu lain tidak tertimpa oleh tampilan Beranda          --}}
@@ -69,7 +49,7 @@
 
     @else
         {{-- ==================================================================== --}}
-        {{-- TAMPILAN BERANDA ADMIN (super_admin & penjual)                        --}}
+        {{-- TAMPILAN BERANDA ADMIN (super_admin & admin)                          --}}
         {{-- ==================================================================== --}}
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 

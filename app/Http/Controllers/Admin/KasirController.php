@@ -429,7 +429,7 @@ class KasirController extends Controller
     }
 
     /**
-     * Pastikan penjual hanya mengakses order miliknya sendiri; super_admin bisa mengakses semua order.
+     * Pastikan admin hanya mengakses order miliknya sendiri; super_admin bisa mengakses semua order.
      */
     protected function authorizeOrderAccess(User $user, PosOrder $order): void
     {

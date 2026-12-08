@@ -1,9 +1,9 @@
 @php
-    // Deteksi role aktif (mendukung opsi preview via query string ?preview_role=guest|penjual|super_admin untuk kemudahan pengujian UI)
+    // Deteksi role aktif (mendukung opsi preview via query string ?preview_role=guest|admin|super_admin untuk kemudahan pengujian UI)
     $activeRole = request('preview_role') ?? (Auth::check() ? Auth::user()->role : 'guest');
     $isGuest = ($activeRole === 'guest');
     $isSuperAdmin = ($activeRole === 'super_admin');
-    $isAdminPenjual = ($activeRole === 'penjual' || $activeRole === 'admin');
+    $isAdmin = ($activeRole === 'admin');
 
     // Deteksi status rute aktif
     $isBerandaActive = request()->routeIs('beranda') || request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') || request()->is('/') || request()->is('dashboard');
@@ -203,8 +203,8 @@
                 </a>
 
             <!-- ------------------------------------------------------------- -->
-            <!-- 3. ROLE: ADMIN / PENJUAL (Navbar Admin/Penjual.png)           -->
-            <!-- Menu: Beranda, Menu, Katering, Kasir, Keuangan                -->
+            <!-- 3. ROLE: ADMIN                                                -->
+            <!-- Menu: Beranda, Menu, Katering, Riwayat, Kasir, Keuangan       -->
             <!-- ------------------------------------------------------------- -->
             @else
                 <a href="{{ route('dashboard') }}" class="{{ $isBerandaActive ? $activeClass : $inactiveClass }}">

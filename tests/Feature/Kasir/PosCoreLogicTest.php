@@ -20,7 +20,7 @@ class PosCoreLogicTest extends TestCase
 
     protected User $kasir;
     protected User $superAdmin;
-    protected User $pelanggan;
+    protected User $nonStaff;
     protected Menu $menuRendang;
     protected Menu $menuAyamPop;
     protected Menu $menuHabis;
@@ -30,11 +30,11 @@ class PosCoreLogicTest extends TestCase
     {
         parent::setUp();
 
-        // Penjual = Admin/Pengelola (Kasir staf)
-        $this->kasir = User::factory()->create(['role' => 'penjual', 'nama_lengkap' => 'Budi']);
-        // Super Admin = Admin di PRD (pemilik)
+        // admin = Admin/Pengelola (Kasir staf)
+        $this->kasir = User::factory()->create(['role' => 'admin', 'nama_lengkap' => 'Budi']);
+        // super_admin = Super Admin (pemilik)
         $this->superAdmin = User::factory()->create(['role' => 'super_admin', 'nama_lengkap' => 'Pemilik']);
-        $this->pelanggan = User::factory()->create(['role' => 'pelanggan']);
+        $this->nonStaff = (new User())->forceFill(['id_user' => 999, 'nama_lengkap' => 'Non Staff', 'role' => 'tamu', 'status_aktif' => 1]);
 
         $kategori = KategoriMenu::create([
             'nama_kategori' => 'Lauk Utama',
@@ -327,12 +327,12 @@ class PosCoreLogicTest extends TestCase
         }
     }
 
-    public function test_role_permissions_kasir_vs_super_admin_vs_pelanggan(): void
+    public function test_role_permissions_kasir_vs_super_admin_vs_non_staff(): void
     {
-        // Pelanggan tidak boleh membuat draft
+        // Non-staff tidak boleh membuat draft
         try {
-            $this->service->createDraft($this->pelanggan);
-            $this->fail('Pelanggan seharusnya ditolak.');
+            $this->service->createDraft($this->nonStaff);
+            $this->fail('Non-staff seharusnya ditolak.');
         } catch (AuthorizationException $e) {
             $this->assertNotEmpty($e->getMessage());
         }
@@ -342,10 +342,10 @@ class PosCoreLogicTest extends TestCase
             ['id_menu' => $this->menuRendang->id_menu, 'qty' => 2],
         ]);
 
-        // Penjual (Admin/Pengelola kasir) tidak boleh mengisi diskon manual
+        // Admin (Kasir staf) tidak boleh mengisi diskon manual
         try {
             $this->service->applyDiscount($order, $this->kasir, 5000, 'Teman', 'nominal');
-            $this->fail('Penjual seharusnya tidak boleh memberi diskon manual.');
+            $this->fail('Admin seharusnya tidak boleh memberi diskon manual.');
         } catch (AuthorizationException $e) {
             $this->assertStringContainsString('Super Admin', $e->getMessage());
         }
@@ -355,14 +355,14 @@ class PosCoreLogicTest extends TestCase
         $this->assertSame(6000, $order->diskon);
         $this->assertSame(50000, $order->total);
 
-        // Bayar oleh kasir (penjual)
+        // Bayar oleh kasir (admin)
         $order = $this->service->payCash($order, $this->kasir, 50000);
         $this->assertSame(0, $order->kembalian);
 
-        // Penjual (Admin/Pengelola kasir) tidak boleh melakukan void transaksi lunas
+        // Admin (Kasir staf) tidak boleh melakukan void transaksi lunas
         try {
             $this->service->voidOrder($order, $this->kasir, 'Coba void sendiri');
-            $this->fail('Penjual seharusnya tidak boleh melakukan void.');
+            $this->fail('Admin seharusnya tidak boleh melakukan void.');
         } catch (AuthorizationException $e) {
             $this->assertStringContainsString('Super Admin', $e->getMessage());
         }
