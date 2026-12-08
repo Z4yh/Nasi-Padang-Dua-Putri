@@ -13,7 +13,8 @@ class FinanceExportAndSheetTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
-    protected User $pelanggan;
+    protected User $staffAdmin;
+    protected User $nonStaff;
 
     protected function setUp(): void
     {
@@ -23,13 +24,20 @@ class FinanceExportAndSheetTest extends TestCase
             'role' => 'super_admin',
         ]);
 
-        $this->pelanggan = User::factory()->create([
-            'role' => 'pelanggan',
+        $this->staffAdmin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $this->nonStaff = (new User())->forceFill([
+            'id_user' => 999,
+            'nama_lengkap' => 'Non Staff',
+            'role' => 'tamu',
+            'status_aktif' => 1,
         ]);
     }
 
     /**
-     * Kriteria 8: Hak akses ekspor dibatasi hanya untuk admin.
+     * Kriteria 8: Hak akses ekspor dibatasi hanya untuk admin & super_admin.
      */
     public function test_export_access_control(): void
     {
@@ -37,12 +45,16 @@ class FinanceExportAndSheetTest extends TestCase
         $this->getJson('/api/finance/export?format=csv')
             ->assertStatus(401);
 
-        // 2. Non-admin (pelanggan) -> 403
-        $this->actingAs($this->pelanggan)
+        // 2. Non-admin -> 403
+        $this->actingAs($this->nonStaff)
             ->getJson('/api/finance/export?format=csv')
             ->assertStatus(403);
 
-        // 3. Admin -> 200
+        // 3. Admin & Super Admin -> 200
+        $this->actingAs($this->staffAdmin)
+            ->getJson('/api/finance/export?format=csv')
+            ->assertStatus(200);
+
         $this->actingAs($this->admin)
             ->getJson('/api/finance/export?format=csv')
             ->assertStatus(200);

@@ -20,7 +20,7 @@ class KategoriAndMenuTest extends TestCase
     {
         parent::setUp();
         $this->user = User::factory()->create([
-            'role' => 'penjual',
+            'role' => 'admin',
             'status_aktif' => 1,
         ]);
     }

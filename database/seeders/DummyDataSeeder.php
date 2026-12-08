@@ -18,7 +18,7 @@ class DummyDataSeeder extends Seeder
     public function run(): void
     {
         // 1. Ambil referensi User dan Menu yang sudah ada
-        $penjual = User::where('role', 'penjual')->first() ?? User::where('email', 'penjual@tigaputri.com')->first();
+        $admin = User::where('role', 'admin')->first() ?? User::where('email', 'admin@tigaputri.com')->first();
         $superAdmin = User::where('role', 'super_admin')->first() ?? User::where('email', 'superadmin@tigaputri.com')->first();
 
         $menus = Menu::all();
@@ -108,7 +108,7 @@ class DummyDataSeeder extends Seeder
 
             $transaksi = TransaksiKasir::create([
                 'nomor_transaksi'   => $nomorTransaksi,
-                'id_user'           => $penjual?->id_user ?? 2,
+                'id_user'           => $admin?->id_user ?? 2,
                 'metode_pembayaran' => $metode,
                 'subtotal'          => $subtotalTransaksi,
                 'total_bayar'       => $totalBayar,

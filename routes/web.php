@@ -39,9 +39,9 @@ Route::middleware('auth')->group(function () {
 });
 
 // =========================================================================
-// 3. RUTE KHUSUS ADMIN / PENJUAL & SUPER ADMIN (Middleware: role:penjual,super_admin)
+// 3. RUTE KHUSUS ADMIN & SUPER ADMIN (Middleware: role:admin,super_admin)
 // =========================================================================
-Route::middleware(['auth', 'role:penjual,super_admin'])->group(function () {
+Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
     // Katalog, Kategori Menu & Kategori Catat Pengeluaran (Master Data)
     Route::resource('kategori-menu', KategoriMenuController::class)->except(['show']);
     Route::patch('kategori-pengeluaran/{kategori_pengeluaran}/toggle-status', [KategoriPengeluaranController::class, 'toggleStatus'])->name('kategori-pengeluaran.toggle-status');
@@ -49,7 +49,7 @@ Route::middleware(['auth', 'role:penjual,super_admin'])->group(function () {
     Route::patch('menu/{menu}/toggle-status', [MenuController::class, 'toggleStatus'])->name('menu.toggle-status');
     Route::resource('menu', MenuController::class)->except(['index', 'show']);
 
-    // Modul Operasional Penjual & Admin (Katering dikelola via routes/katering.php, Kasir via routes/kasir.php)
+    // Modul Operasional Admin & Super Admin (Katering dikelola via routes/katering.php, Kasir via routes/kasir.php)
 
     Route::get('/keuangan', [\App\Http\Controllers\KeuanganController::class, 'index'])->name('keuangan.index');
 });
