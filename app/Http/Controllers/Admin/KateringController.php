@@ -326,10 +326,13 @@ class KateringController extends Controller
 
         // 2. Ambil daftar status yang diizinkan dari model KateringOrder
         $allowedStatuses = $kateringOrder->statusBerikutnya();
+        $daftarLabel = KateringOrder::daftarLabelStatus();
 
         // Jika status sudah terkunci (selesai / dibatalkan)
         if (empty($allowedStatuses)) {
-            return back()->with('error', "Pesanan {$kateringOrder->nomor_pesanan} sudah berstatus '{$kateringOrder->status_pesanan}' dan tidak dapat diubah lagi.");
+            $labelSekarang = $daftarLabel[$kateringOrder->status_pesanan] ?? $kateringOrder->status_pesanan;
+
+            return back()->with('error', "Pesanan {$kateringOrder->nomor_pesanan} sudah berstatus '{$labelSekarang}' dan tidak dapat diubah lagi.");
         }
 
         // 3. Validasi status_pesanan menggunakan daftar status yang diizinkan oleh model
@@ -344,7 +347,6 @@ class KateringController extends Controller
             'status_pesanan' => $validated['status_pesanan'],
         ]);
 
-        $daftarLabel = KateringOrder::daftarLabelStatus();
         $labelBaru = $daftarLabel[$validated['status_pesanan']] ?? $validated['status_pesanan'];
 
         return back()->with('success', "Status pesanan {$kateringOrder->nomor_pesanan} berhasil diubah menjadi {$labelBaru}.");
