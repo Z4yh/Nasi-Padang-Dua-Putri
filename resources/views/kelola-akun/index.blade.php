@@ -3,6 +3,9 @@
         x-data="{
             addModal: false,
             editModal: false,
+            showAddPassword: false,
+            showAddPasswordConfirmation: false,
+            showEditPassword: false,
             editUser: {
                 id: '',
                 nama_lengkap: '',
@@ -13,9 +16,11 @@
             },
             openEdit(user) {
                 this.editUser = user;
+                this.showEditPassword = false;
                 this.editModal = true;
             }
         }"
+        x-effect="if (!addModal) { showAddPassword = false; showAddPasswordConfirmation = false; } if (!editModal) { showEditPassword = false; }"
         class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5"
     >
         <!-- Header Halaman -->
@@ -403,11 +408,51 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-stone-700 mb-1">Kata Sandi *</label>
-                        <input type="password" name="password" required placeholder="Minimal 8 karakter" class="w-full px-3.5 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
+                        <div class="relative">
+                            <input type="password" :type="showAddPassword ? 'text' : 'password'" name="password" required placeholder="Minimal 8 karakter" class="w-full pl-3.5 pr-11 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
+                            <!-- Toggle Show/Hide Password -->
+                            <button
+                                type="button"
+                                @click="showAddPassword = !showAddPassword"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 focus:outline-none"
+                                aria-label="Tampilkan kata sandi"
+                                :aria-label="showAddPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                            >
+                                <!-- Eye Outline Icon (Default) -->
+                                <svg x-show="!showAddPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <!-- Eye Off Icon (Hidden by default) -->
+                                <svg x-show="showAddPassword" style="display: none;" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-stone-700 mb-1">Konfirmasi Kata Sandi *</label>
-                        <input type="password" name="password_confirmation" required placeholder="Ulangi kata sandi" class="w-full px-3.5 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
+                        <div class="relative">
+                            <input type="password" :type="showAddPasswordConfirmation ? 'text' : 'password'" name="password_confirmation" required placeholder="Ulangi kata sandi" class="w-full pl-3.5 pr-11 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
+                            <!-- Toggle Show/Hide Password -->
+                            <button
+                                type="button"
+                                @click="showAddPasswordConfirmation = !showAddPasswordConfirmation"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 focus:outline-none"
+                                aria-label="Tampilkan kata sandi"
+                                :aria-label="showAddPasswordConfirmation ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                            >
+                                <!-- Eye Outline Icon (Default) -->
+                                <svg x-show="!showAddPasswordConfirmation" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <!-- Eye Off Icon (Hidden by default) -->
+                                <svg x-show="showAddPasswordConfirmation" style="display: none;" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <button type="submit" class="w-full mt-2 py-3 bg-[#8A1315] hover:bg-[#700D0F] text-white font-bold text-sm rounded-xl cursor-pointer transition">
@@ -457,7 +502,27 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-stone-700 mb-1">Kata Sandi Baru (Opsional)</label>
-                        <input type="password" name="password" placeholder="Kosongkan jika tidak ingin ubah" class="w-full px-3.5 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
+                        <div class="relative">
+                            <input type="password" :type="showEditPassword ? 'text' : 'password'" name="password" placeholder="Kosongkan jika tidak ingin ubah" class="w-full pl-3.5 pr-11 py-2.5 bg-[#F7F3ED] rounded-xl text-sm border border-transparent focus:border-[#7B1113] focus:bg-white focus:outline-none">
+                            <!-- Toggle Show/Hide Password -->
+                            <button
+                                type="button"
+                                @click="showEditPassword = !showEditPassword"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 focus:outline-none"
+                                aria-label="Tampilkan kata sandi"
+                                :aria-label="showEditPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                            >
+                                <!-- Eye Outline Icon (Default) -->
+                                <svg x-show="!showEditPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <!-- Eye Off Icon (Hidden by default) -->
+                                <svg x-show="showEditPassword" style="display: none;" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <button type="submit" class="w-full mt-2 py-3 bg-[#8A1315] hover:bg-[#700D0F] text-white font-bold text-sm rounded-xl cursor-pointer transition">
