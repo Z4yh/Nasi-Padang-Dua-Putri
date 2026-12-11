@@ -22,7 +22,7 @@ class KelolaAkunController extends Controller
             ->get();
 
         $activeUsers = User::where('status_aktif', 1)
-            ->orderByRaw("CASE WHEN role = 'super_admin' THEN 0 WHEN role = 'admin' THEN 1 ELSE 2 END")
+            ->orderByRaw("CASE WHEN role = 'super_admin' THEN 0 WHEN role = 'pemilik' THEN 1 WHEN role = 'kasir' THEN 2 ELSE 3 END")
             ->latest('updated_at')
             ->get();
 
@@ -42,7 +42,7 @@ class KelolaAkunController extends Controller
             'nama_lengkap' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'lowercase', 'alpha_dash', 'max:50', 'unique:tigaputri_md_users,username'],
             'email' => ['nullable', 'email', 'max:100', 'unique:tigaputri_md_users,email'],
-            'role' => ['required', Rule::in(['admin', 'super_admin'])],
+            'role' => ['required', Rule::in(User::ROLES)],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
@@ -102,7 +102,7 @@ class KelolaAkunController extends Controller
             'nama_lengkap' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'lowercase', 'alpha_dash', 'max:50', Rule::unique('tigaputri_md_users', 'username')->ignore($user->id_user, 'id_user')],
             'email' => ['nullable', 'email', 'max:100', Rule::unique('tigaputri_md_users', 'email')->ignore($user->id_user, 'id_user')],
-            'role' => ['required', Rule::in(['admin', 'super_admin'])],
+            'role' => ['required', Rule::in(User::ROLES)],
             'password' => ['nullable', 'string', 'min:8'],
         ], [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',

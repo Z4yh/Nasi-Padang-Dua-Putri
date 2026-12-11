@@ -3,7 +3,7 @@
 use App\Http\Controllers\Admin\KateringController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'role:admin,super_admin'])->prefix('katering')->name('katering.')->group(function () {
+Route::middleware(['auth', 'role:kasir,pemilik,super_admin'])->prefix('katering')->name('katering.')->group(function () {
     Route::get('/', [KateringController::class, 'index'])->name('index');
     Route::post('/', [KateringController::class, 'store'])->name('store');
     Route::put('/{kateringOrder}', [KateringController::class, 'update'])->name('update');

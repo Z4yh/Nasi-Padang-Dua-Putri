@@ -29,7 +29,7 @@ class UserFactory extends Factory
             'username' => fake()->unique()->userName(),
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => 'admin',
+            'role' => User::ROLE_PEMILIK,
             'status_aktif' => 1,
             'remember_token' => Str::random(10),
         ];

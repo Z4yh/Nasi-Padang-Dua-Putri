@@ -39,18 +39,24 @@ Route::middleware('auth')->group(function () {
 });
 
 // =========================================================================
-// 3. RUTE KHUSUS ADMIN & SUPER ADMIN (Middleware: role:admin,super_admin)
+// 3A. RUTE STAF OPERASIONAL (Kasir, Pemilik, & Super Admin)
 // =========================================================================
-Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
-    // Katalog, Kategori Menu & Kategori Catat Pengeluaran (Master Data)
+Route::middleware(['auth', 'role:kasir,pemilik,super_admin'])->group(function () {
+    // Pengelolaan Katalog Menu & Toggle Stok Tersedia/Habis
+    Route::patch('menu/{menu}/toggle-status', [MenuController::class, 'toggleStatus'])->name('menu.toggle-status');
+    Route::resource('menu', MenuController::class)->except(['index', 'show']);
+});
+
+// =========================================================================
+// 3B. RUTE KHUSUS PEMILIK & SUPER ADMIN (Middleware: role:pemilik,super_admin)
+// =========================================================================
+Route::middleware(['auth', 'role:pemilik,super_admin'])->group(function () {
+    // Master Kategori Menu & Kategori Catat Pengeluaran
     Route::resource('kategori-menu', KategoriMenuController::class)->except(['show']);
     Route::patch('kategori-pengeluaran/{kategori_pengeluaran}/toggle-status', [KategoriPengeluaranController::class, 'toggleStatus'])->name('kategori-pengeluaran.toggle-status');
     Route::resource('kategori-pengeluaran', KategoriPengeluaranController::class)->except(['index', 'show']);
-    Route::patch('menu/{menu}/toggle-status', [MenuController::class, 'toggleStatus'])->name('menu.toggle-status');
-    Route::resource('menu', MenuController::class)->except(['index', 'show']);
 
-    // Modul Operasional Admin & Super Admin (Katering dikelola via routes/katering.php, Kasir via routes/kasir.php)
-
+    // Modul Laporan & Arus Kas Keuangan
     Route::get('/keuangan', [\App\Http\Controllers\KeuanganController::class, 'index'])->name('keuangan.index');
 });
 

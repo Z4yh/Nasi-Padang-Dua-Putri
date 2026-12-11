@@ -31,6 +31,7 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('login', absolute: false));
         $this->assertDatabaseHas('tigaputri_md_users', [
             'username' => 'testuser',
+            'role' => 'kasir',
             'status_aktif' => 0,
         ]);
     }

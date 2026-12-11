@@ -26,8 +26,10 @@ class CmsTest extends TestCase
     {
         $this->get(route('cms.index'))->assertRedirect(route('login'));
 
-        $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->get(route('cms.index'))->assertStatus(403);
+        $pemilik = User::factory()->create(['role' => 'pemilik']);
+        $kasir = User::factory()->create(['role' => 'kasir']);
+        $this->actingAs($pemilik)->get(route('cms.index'))->assertStatus(403);
+        $this->actingAs($kasir)->get(route('cms.index'))->assertStatus(403);
 
         $response = $this->actingAs($this->superAdmin)->get(route('cms.index'));
         $response->assertStatus(200);

@@ -1,9 +1,16 @@
 @php
-    // Deteksi role aktif (mendukung opsi preview via query string ?preview_role=guest|admin|super_admin untuk kemudahan pengujian UI)
+    // Deteksi role aktif (mendukung opsi preview via query string ?preview_role=guest|kasir|pemilik|super_admin untuk kemudahan pengujian UI)
     $activeRole = request('preview_role') ?? (Auth::check() ? Auth::user()->role : 'guest');
     $isGuest = ($activeRole === 'guest');
     $isSuperAdmin = ($activeRole === 'super_admin');
-    $isAdmin = ($activeRole === 'admin');
+    $isPemilik = ($activeRole === 'pemilik');
+    $isKasir = ($activeRole === 'kasir');
+    $roleBadgeLabel = match ($activeRole) {
+        'super_admin' => 'Super Admin',
+        'pemilik' => 'Pemilik',
+        'kasir' => 'Kasir',
+        default => ucfirst(str_replace('_', ' ', (string) $activeRole)),
+    };
 
     // Deteksi status rute aktif
     $isBerandaActive = request()->routeIs('beranda') || request()->routeIs('dashboard') || request()->routeIs('admin.dashboard') || request()->is('/') || request()->is('dashboard');
@@ -98,7 +105,7 @@
                             </svg>
 
                             <!-- Teks Label Role -->
-                            <span>{{ $isSuperAdmin ? 'Super Admin' : 'Admin' }}</span>
+                            <span>{{ $roleBadgeLabel }}</span>
 
                             <!-- Arrow Down -->
                             <svg class="w-3.5 h-3.5 text-[#7B1113] transition-transform duration-200" :class="{ 'rotate-180': userDropdown }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -203,10 +210,10 @@
                 </a>
 
             <!-- ------------------------------------------------------------- -->
-            <!-- 3. ROLE: ADMIN                                                -->
+            <!-- 3. ROLE: PEMILIK                                              -->
             <!-- Menu: Beranda, Menu, Katering, Riwayat, Kasir, Keuangan       -->
             <!-- ------------------------------------------------------------- -->
-            @else
+            @elseif ($isPemilik)
                 <a href="{{ route('dashboard') }}" class="{{ $isBerandaActive ? $activeClass : $inactiveClass }}">
                     Beranda
                 </a>
@@ -224,6 +231,24 @@
                 </a>
                 <a href="{{ route('keuangan.index') }}" class="{{ $isKeuanganActive ? $activeClass : $inactiveClass }}">
                     Keuangan
+                </a>
+
+            <!-- ------------------------------------------------------------- -->
+            <!-- 4. ROLE: KASIR                                                -->
+            <!-- Menu: Beranda, Menu, Katering, Kasir                          -->
+            <!-- ------------------------------------------------------------- -->
+            @else
+                <a href="{{ route('dashboard') }}" class="{{ $isBerandaActive ? $activeClass : $inactiveClass }}">
+                    Beranda
+                </a>
+                <a href="{{ route('menu.index') }}" class="{{ $isMenuActive ? $activeClass : $inactiveClass }}">
+                    Menu
+                </a>
+                <a href="{{ route('katering.index') }}" class="{{ $isKateringActive ? $activeClass : $inactiveClass }}">
+                    Katering
+                </a>
+                <a href="{{ route('kasir.index') }}" class="{{ $isKasirActive ? $activeClass : $inactiveClass }}">
+                    Kasir
                 </a>
             @endif
 

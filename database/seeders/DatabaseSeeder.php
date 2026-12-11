@@ -22,16 +22,25 @@ class DatabaseSeeder extends Seeder
             env('SEED_SUPERADMIN_PASSWORD'),
             'Super Administrator',
             'superadmin',
-            'super_admin'
+            User::ROLE_SUPER_ADMIN
         );
 
-        // 2. Akun Admin (dari .env)
+        // 2. Akun Pemilik (dari .env, fallback ke SEED_ADMIN_* jika belum diganti)
         $this->buatAkun(
-            env('SEED_ADMIN_EMAIL'),
-            env('SEED_ADMIN_PASSWORD'),
-            'Administrator',
-            'admin',
-            'admin'
+            env('SEED_PEMILIK_EMAIL', env('SEED_ADMIN_EMAIL')),
+            env('SEED_PEMILIK_PASSWORD', env('SEED_ADMIN_PASSWORD')),
+            'Pemilik Rumah Makan',
+            'pemilik',
+            User::ROLE_PEMILIK
+        );
+
+        // 3. Akun Kasir (dari .env)
+        $this->buatAkun(
+            env('SEED_KASIR_EMAIL', 'kasir@tigaputri.com'),
+            env('SEED_KASIR_PASSWORD', 'password'),
+            'Kasir Operasional',
+            'kasir',
+            User::ROLE_KASIR
         );
 
         // 3. Default Pengaturan Katering

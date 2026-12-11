@@ -204,13 +204,13 @@ class PosOrder extends Model
     }
 
     /**
-     * Cek hak akses peran sesuai klarifikasi sistem peran repo:
-     * - admin (Admin/Pengelola kasir): operasional kasir standar
-     * - super_admin (Super Admin / pemilik): akses penuh termasuk void, diskon manual, konfigurasi terminal
+     * Cek hak akses peran sesuai sistem peran:
+     * - kasir & pemilik: operasional kasir standar
+     * - super_admin: akses penuh termasuk void, diskon manual, konfigurasi terminal
      */
     public static function canAccessKasir(User $user): bool
     {
-        return $user->isAdmin() || $user->isSuperAdmin();
+        return $user->isKasir() || $user->isPemilik() || $user->isSuperAdmin();
     }
 
     public static function canVoid(User $user): bool

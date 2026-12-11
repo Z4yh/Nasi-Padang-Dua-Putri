@@ -23,7 +23,7 @@ class KeuanganPageTest extends TestCase
         ]);
 
         $this->staffAdmin = User::factory()->create([
-            'role' => 'admin',
+            'role' => 'pemilik',
         ]);
 
         $this->nonStaff = (new User())->forceFill([
@@ -45,7 +45,10 @@ class KeuanganPageTest extends TestCase
         // 1. Unauthenticated -> redirect ke login
         $this->get('/keuangan')->assertRedirect(route('login'));
 
-        // 2. Non-admin -> 403
+        // 2. Non-admin & Kasir -> 403
+        $kasir = User::factory()->create(['role' => 'kasir']);
+        $this->actingAs($kasir)->get('/keuangan')->assertStatus(403);
+
         $responseForbidden = $this->actingAs($this->nonStaff)->get('/keuangan');
         $responseForbidden->assertStatus(403);
         $this->assertStringContainsString('Tidak punya akses', $responseForbidden->getContent());

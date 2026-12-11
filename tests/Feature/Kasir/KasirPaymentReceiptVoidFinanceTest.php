@@ -32,7 +32,7 @@ class KasirPaymentReceiptVoidFinanceTest extends TestCase
 
         $this->admin = User::factory()->create([
             'nama_lengkap' => 'Budi Kasir',
-            'role' => 'admin',
+            'role' => 'kasir',
             'status_aktif' => 1,
         ]);
 
