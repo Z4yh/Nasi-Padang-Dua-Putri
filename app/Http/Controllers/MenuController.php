@@ -6,6 +6,7 @@ use App\Http\Requests\StoreMenuRequest;
 use App\Http\Requests\UpdateMenuRequest;
 use App\Models\KategoriMenu;
 use App\Models\Menu;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +18,7 @@ class MenuController extends Controller
 {
     /**
      * Tampilkan katalog menu.
-     * Jika diakses oleh staff (admin / super_admin) dan tidak dalam mode preview publik, tampilkan tabel manajemen menu.
+     * Jika diakses oleh staff (kasir / pemilik / super_admin) dan tidak dalam mode preview publik, tampilkan tabel manajemen menu.
      * Jika diakses oleh pengunjung/guest (atau staff dengan query ?view=public), tampilkan halaman katalog publik.
      */
     public function index(Request $request): View
@@ -26,7 +27,7 @@ class MenuController extends Controller
         $kategoriId = $request->query('id_kategori_menu');
         $statusStok = $request->query('status_stok');
 
-        $isStaff = Auth::check() && in_array(Auth::user()->role, ['admin', 'super_admin']);
+        $isStaff = Auth::check() && in_array(Auth::user()->role, [User::ROLE_KASIR, User::ROLE_PEMILIK, User::ROLE_SUPER_ADMIN], true);
         $wantsPublic = $request->query('view') === 'public';
 
         // Tampilan Admin / Super Admin (Tabel Manajemen Menu)

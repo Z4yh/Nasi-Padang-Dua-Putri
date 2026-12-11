@@ -22,7 +22,7 @@ class KateringArchiveTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->create(['role' => 'super_admin']);
-        $this->kasirAdmin = User::factory()->create(['role' => 'admin']);
+        $this->kasirAdmin = User::factory()->create(['role' => 'kasir']);
     }
 
     protected function createOrder(array $overrides = []): KateringOrder

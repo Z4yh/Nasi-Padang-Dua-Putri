@@ -25,7 +25,7 @@ class FinanceExportAndSheetTest extends TestCase
         ]);
 
         $this->staffAdmin = User::factory()->create([
-            'role' => 'admin',
+            'role' => 'pemilik',
         ]);
 
         $this->nonStaff = (new User())->forceFill([

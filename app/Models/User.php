@@ -16,6 +16,16 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLE_SUPER_ADMIN = 'super_admin';
+    public const ROLE_PEMILIK = 'pemilik';
+    public const ROLE_KASIR = 'kasir';
+
+    public const ROLES = [
+        self::ROLE_SUPER_ADMIN,
+        self::ROLE_PEMILIK,
+        self::ROLE_KASIR,
+    ];
+
     protected $table = 'tigaputri_md_users';
     protected $primaryKey = 'id_user';
 
@@ -59,9 +69,9 @@ class User extends Authenticatable
                 $user->username = $username;
             }
 
-            // Default role diarahkan ke 'admin' sesuai enum database
+            // Default role diarahkan ke 'kasir'
             if (empty($user->role)) {
-                $user->role = 'admin';
+                $user->role = self::ROLE_KASIR;
             }
 
             if (!isset($user->status_aktif)) {
@@ -75,12 +85,27 @@ class User extends Authenticatable
      */
     public function isSuperAdmin(): bool
     {
-        return $this->role === 'super_admin';
+        return $this->role === self::ROLE_SUPER_ADMIN;
     }
 
-    public function isAdmin(): bool
+    public function isPemilik(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === self::ROLE_PEMILIK;
+    }
+
+    public function isKasir(): bool
+    {
+        return $this->role === self::ROLE_KASIR;
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            self::ROLE_SUPER_ADMIN => 'Super Admin',
+            self::ROLE_PEMILIK => 'Pemilik',
+            self::ROLE_KASIR => 'Kasir',
+            default => ucfirst(str_replace('_', ' ', (string) $this->role)),
+        };
     }
 
     /**

@@ -30,8 +30,8 @@ class PosCoreLogicTest extends TestCase
     {
         parent::setUp();
 
-        // admin = Admin/Pengelola (Kasir staf)
-        $this->kasir = User::factory()->create(['role' => 'admin', 'nama_lengkap' => 'Budi']);
+        // kasir = Staf Kasir
+        $this->kasir = User::factory()->create(['role' => 'kasir', 'nama_lengkap' => 'Budi']);
         // super_admin = Super Admin (pemilik)
         $this->superAdmin = User::factory()->create(['role' => 'super_admin', 'nama_lengkap' => 'Pemilik']);
         $this->nonStaff = (new User())->forceFill(['id_user' => 999, 'nama_lengkap' => 'Non Staff', 'role' => 'tamu', 'status_aktif' => 1]);

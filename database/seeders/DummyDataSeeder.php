@@ -22,8 +22,11 @@ class DummyDataSeeder extends Seeder
     public function run(): void
     {
         // 1. Ambil referensi User dan Menu yang sudah ada
-        $admin = User::where('role', 'admin')->first() ?? User::where('email', 'admin@tigaputri.com')->first();
-        $superAdmin = User::where('role', 'super_admin')->first() ?? User::where('email', 'superadmin@tigaputri.com')->first();
+        $kasir = User::where('role', User::ROLE_KASIR)->first()
+            ?? User::where('role', User::ROLE_PEMILIK)->first()
+            ?? User::where('email', 'kasir@tigaputri.com')->first();
+        $superAdmin = User::where('role', User::ROLE_SUPER_ADMIN)->first()
+            ?? User::where('email', 'superadmin@tigaputri.com')->first();
 
         $menus = Menu::all();
         if ($menus->isEmpty()) {
@@ -113,7 +116,7 @@ class DummyDataSeeder extends Seeder
 
             $transaksi = TransaksiKasir::create([
                 'nomor_transaksi'   => $nomorTransaksi,
-                'id_user'           => $admin?->id_user ?? 2,
+                'id_user'           => $kasir?->id_user ?? $superAdmin?->id_user ?? 1,
                 'metode_pembayaran' => $metode,
                 'subtotal'          => $subtotalTransaksi,
                 'total_bayar'       => $totalBayar,
@@ -363,9 +366,9 @@ class DummyDataSeeder extends Seeder
 
         foreach ($tutupKasirVariasiSelisih as $offsetHari => $variasiSelisih) {
             $tglTutup = $now->copy()->subDays($offsetHari)->toDateString();
-            $adminId = $admin?->id_user ?? 2;
+            $kasirId = $kasir?->id_user ?? $superAdmin?->id_user ?? 1;
 
-            if (TutupKasir::where('tanggal_tutup', $tglTutup)->where('id_user', $adminId)->exists()) {
+            if (TutupKasir::where('tanggal_tutup', $tglTutup)->where('id_user', $kasirId)->exists()) {
                 continue;
             }
 
@@ -385,7 +388,7 @@ class DummyDataSeeder extends Seeder
             $selisih = $totalKasFisik - $totalTunaiHariItu;
 
             TutupKasir::create([
-                'id_user'           => $adminId,
+                'id_user'           => $kasirId,
                 'tanggal_tutup'     => $tglTutup,
                 'total_kas_fisik'   => $totalKasFisik,
                 'total_mutasi_qris' => $totalQrisHariItu,

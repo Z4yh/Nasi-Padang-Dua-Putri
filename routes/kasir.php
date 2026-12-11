@@ -3,8 +3,8 @@
 use App\Http\Controllers\Admin\KasirController;
 use Illuminate\Support\Facades\Route;
 
-// Modul Kasir (POS) — dilindungi auth dan role admin & super_admin
-Route::middleware(['auth', 'role:admin,super_admin'])->prefix('kasir')->name('kasir.')->group(function () {
+// Modul Kasir (POS) — dilindungi auth dan role kasir, pemilik & super_admin
+Route::middleware(['auth', 'role:kasir,pemilik,super_admin'])->prefix('kasir')->name('kasir.')->group(function () {
     Route::get('/', [KasirController::class, 'index'])->name('index');
     Route::get('/state', [KasirController::class, 'state'])->name('state');
     Route::post('/orders', [KasirController::class, 'createDraft'])->name('orders.store');

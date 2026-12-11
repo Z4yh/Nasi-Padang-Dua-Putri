@@ -28,7 +28,7 @@ class FinanceApiTest extends TestCase
         ]);
 
         $this->staffAdmin = User::factory()->create([
-            'role' => 'admin',
+            'role' => 'pemilik',
         ]);
 
         $this->nonStaff = (new User())->forceFill([
@@ -51,7 +51,10 @@ class FinanceApiTest extends TestCase
         $this->patchJson('/api/finance/expenses/1', [])->assertStatus(401);
         $this->deleteJson('/api/finance/expenses/1')->assertStatus(401);
 
-        // 2. Non-admin -> 403 dengan pesan 'Tidak punya akses'
+        // 2. Non-admin / Kasir -> 403 dengan pesan 'Tidak punya akses'
+        $kasir = User::factory()->create(['role' => 'kasir']);
+        $this->actingAs($kasir)->getJson('/api/finance/summary')->assertStatus(403);
+
         $resSummary = $this->actingAs($this->nonStaff)->getJson('/api/finance/summary');
         $resSummary->assertStatus(403);
         $this->assertStringContainsString('Tidak punya akses', $resSummary->json('message'));
